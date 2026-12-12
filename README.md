@@ -23,6 +23,7 @@ A note explains that it works only because the curve can be solved for $x$ on ea
 - Answers are checked numerically, so any equivalent form is accepted (`sqrt(y)`, `y^(1/2)`, …).
 - Feedback points out specific mistakes: limits upside down, outer limits that aren't constants, inner limits that use the wrong variable, outer limits that give the wrong variable's range, an expression undefined inside $R$.
 - If the chosen order would need $R$ split into several integrals, or would need a curve solved with no nice formula, students are told why and asked to try the other order.
+- The graph of $R$ is hidden at first, so students sketch the region themselves. **Show region** reveals it.
 - **Show strips** sweeps a vertical or horizontal strip across $R$. The colored dots show which boundary curve the strip enters and leaves through.
 - **Show a limit** lets students click the one limit they want to see.
 - **Show intersection points** and **Show answer** are also available as hints.

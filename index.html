@@ -43,6 +43,11 @@
 
   <main class="layout">
     <section class="panel plot-panel">
+      <div id="region-placeholder" class="region-placeholder">
+        <p>Sketch the region <span class="tex" data-tex="R"></span> yourself first.</p>
+        <button id="region-btn-2" class="btn">Show region</button>
+      </div>
+      <div id="region-view" hidden>
       <svg id="plot" role="img" aria-label="Graph of the region R"></svg>
       <div id="legend" class="legend"></div>
       <div id="strip-controls" class="strip-controls" hidden>
@@ -52,6 +57,7 @@
         </div>
         <input type="range" id="strip-slider" min="0" max="1000" value="0" aria-label="Move the strip">
         <p id="strip-caption" class="strip-caption"></p>
+      </div>
       </div>
     </section>
 
@@ -69,6 +75,7 @@
 
       <div class="actions">
         <button id="check-btn" class="btn primary">Check</button>
+        <button id="region-btn" class="btn">Show region</button>
         <button id="strip-btn" class="btn">Show strips</button>
         <button id="points-btn" class="btn">Show intersection points</button>
         <button id="reveal-btn" class="btn">Show a limit</button>

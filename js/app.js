@@ -223,6 +223,7 @@ function load(code) {
   $('points-btn').hidden = problem.pointsGiven;
   $('points-btn').textContent = 'Show intersection points';
   $('strip-orient').hidden = !(choosesOrder(state.mode) || state.mode === 'both');
+  setRegionVisible(false);
   setStripOrientRadio('v');
   stopStrips();
 }
@@ -368,6 +369,17 @@ function unreveal(el) {
   el.title = '';
 }
 
+// ---------- showing the region ----------
+
+// The graph starts hidden so students sketch R themselves first.
+function setRegionVisible(on) {
+  $('region-view').hidden = !on;
+  $('region-placeholder').hidden = on;
+  $('region-btn').textContent = on ? 'Hide region' : 'Show region';
+  if (!on) stopStrips();
+}
+const regionVisible = () => !$('region-view').hidden;
+
 // ---------- strips ----------
 
 function setStripOrientRadio(v) {
@@ -491,13 +503,20 @@ function init() {
     r.addEventListener('change', () => state.strips && startStrips())
   );
   $('check-btn').addEventListener('click', check);
-  $('strip-btn').addEventListener('click', () => (state.strips ? stopStrips() : startStrips()));
+  $('region-btn').addEventListener('click', () => setRegionVisible(!regionVisible()));
+  $('region-btn-2').addEventListener('click', () => setRegionVisible(true));
+  $('strip-btn').addEventListener('click', () => {
+    if (state.strips) return stopStrips();
+    setRegionVisible(true); // strips are drawn on the graph
+    startStrips();
+  });
   $('strip-slider').addEventListener('input', () => {
     cancelAnimationFrame(state.anim);
     setStripFromSlider();
   });
   $('points-btn').addEventListener('click', () => {
     const on = $('points-btn').textContent.startsWith('Show');
+    if (on) setRegionVisible(true); // the points are labeled on the graph
     state.plot.showPointLabels(on);
     $('points-btn').textContent = on ? 'Hide intersection points' : 'Show intersection points';
   });
