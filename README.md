@@ -12,11 +12,11 @@ Five buttons generate a new problem:
 | Practice $dx\,dy$ | can be done $dx\,dy$ | sets it up $dx\,dy$ ($dy\,dx$ is grayed out) |
 | Both orders | can be done either way | sets up both integrals |
 | Only one order works | works in exactly one order | decides which order, then sets it up |
-| Any region | can be any region | decides which order to use |
+| Random | can be any type of region | decides which order to use, then sets it up |
 
 The first four modes never ask for an order whose strips start and end on the same curve.
 An example is $dx\,dy$ for $y = x^2$ and $y = 4$, with $x$ from $-\sqrt{y}$ to $\sqrt{y}$.
-In "Any region", such an answer is accepted.
+In "Random", such an answer is accepted.
 A note explains that it works only because the curve can be solved for $x$ on each side.
 (Circles are not treated this way: $x^2 + y^2 = r^2$ is symmetric in $x$ and $y$.)
 

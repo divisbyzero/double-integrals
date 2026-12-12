@@ -68,7 +68,7 @@ const MODES = {
   },
   any: {
     accepts: () => true,
-    task: `${SETUP}. You choose the order of integration.`,
+    task: `Decide which order of integration to use, then s${SETUP.slice(1)}.`,
   },
 };
 const choosesOrder = (mode) => mode === 'any' || mode === 'one';
