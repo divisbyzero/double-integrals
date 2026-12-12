@@ -530,15 +530,15 @@ function showAnswer() {
       const why = state.problem.why && state.problem.why[o];
       const text =
         why && why.kind === 'inverse'
-          ? `not practical: you would need to solve $${why.tex}$ for $${ORDER_INFO[o].inner}$.`
+          ? `is not practical: you would need to solve $${why.tex}$ for $${ORDER_INFO[o].inner}$.`
           : 'would require splitting $R$ into more than one integral.';
-      return `<div class="answer-row"><span class="answer-label">${L(o)}</span><span>${text}</span></div>`;
+      return `<div class="answer-row"><span>The order ${L(o)} ${text}</span></div>`;
     }
     const integral = tex(integralTex(d, o), true);
     const note = d.self
       ? `<span class="answer-note">(works only because $${d.self}$ can be solved for $${ORDER_INFO[o].inner}$ on each side)</span>`
       : '';
-    return `<div class="answer-row"><span class="answer-label">${L(o)}</span>${integral}${note}</div>`;
+    return `<div class="answer-row">${integral}${note}</div>`;
   });
   box.innerHTML = rows.join('');
   renderMath(box);
