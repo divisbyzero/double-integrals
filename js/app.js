@@ -430,6 +430,17 @@ function setRegionVisible(on) {
   $('region-placeholder').hidden = on;
   $('region-btn').textContent = on ? 'Hide region' : 'Show region';
   if (!on) stopStrips();
+  updateButtons();
+}
+
+// Gray out (and disable) buttons that don't apply right now.
+function updateButtons() {
+  const graph = regionVisible();
+  $('strip-btn').disabled = !graph;
+  $('points-btn').disabled = !graph;
+  const noOrder = activeOrders().length === 0;
+  $('check-btn').disabled = noOrder;
+  $('reveal-btn').disabled = noOrder;
 }
 const regionVisible = () => !$('region-view').hidden;
 
@@ -555,6 +566,7 @@ function init() {
       $('feedback').innerHTML = '';
       endPick();
       updateBuilderVisibility();
+      updateButtons();
       setStripOrientRadio(r.value === 'dydx' ? 'v' : 'h');
       if (state.strips) startStrips();
     })
@@ -564,19 +576,13 @@ function init() {
   );
   $('check-btn').addEventListener('click', check);
   $('region-btn').addEventListener('click', () => setRegionVisible(!regionVisible()));
-  $('region-btn-2').addEventListener('click', () => setRegionVisible(true));
-  $('strip-btn').addEventListener('click', () => {
-    if (state.strips) return stopStrips();
-    setRegionVisible(true); // strips are drawn on the graph
-    startStrips();
-  });
+  $('strip-btn').addEventListener('click', () => (state.strips ? stopStrips() : startStrips()));
   $('strip-slider').addEventListener('input', () => {
     cancelAnimationFrame(state.anim);
     setStripFromSlider();
   });
   $('points-btn').addEventListener('click', () => {
     const on = $('points-btn').textContent.startsWith('Show');
-    if (on) setRegionVisible(true); // the points are labeled on the graph
     state.plot.showPointLabels(on);
     $('points-btn').textContent = on ? 'Hide intersection points' : 'Show intersection points';
   });

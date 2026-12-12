@@ -62,9 +62,15 @@
 
   <main class="layout">
     <section class="panel plot-panel">
+      <div class="graph-toolbar" role="toolbar" aria-label="Graph">
+        <span class="graph-label">Graph</span>
+        <button id="region-btn" class="btn small">Show region</button>
+        <button id="strip-btn" class="btn small">Show strips</button>
+        <button id="points-btn" class="btn small">Show intersection points</button>
+      </div>
       <div id="region-placeholder" class="region-placeholder">
         <p>Sketch the region of integration yourself first.</p>
-        <button id="region-btn-2" class="btn">Show region</button>
+        <p class="placeholder-sub">Then click <b>Show region</b> above to check your sketch.</p>
       </div>
       <div id="region-view" hidden>
       <svg id="plot" role="img" aria-label="Graph of the region R"></svg>
@@ -94,11 +100,8 @@
 
       <div class="actions">
         <button id="check-btn" class="btn primary">Check</button>
-        <button id="region-btn" class="btn">Show region</button>
-        <button id="strip-btn" class="btn">Show strips</button>
-        <button id="points-btn" class="btn">Show intersection points</button>
         <button id="reveal-btn" class="btn">Show a limit</button>
-        <button id="answer-btn" class="btn subtle">Show answer</button>
+        <button id="answer-btn" class="btn last-resort">Show answer</button>
       </div>
 
       <div id="feedback" class="feedback" aria-live="polite"></div>
