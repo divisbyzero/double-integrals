@@ -1,8 +1,8 @@
 // Activity 1: given a region, set up the iterated integral.
 //
 // Five modes (one button each):
-//   dydx – a region that can be done dy dx (dx dy is grayed out)
-//   dxdy – a region that can be done dx dy (dy dx is grayed out)
+//   dydx – a region that can be done dy dx; the student sets it up dy dx
+//   dxdy – a region that can be done dx dy; the student sets it up dx dy
 //   both – a region that can be done either way; the student sets up both
 //   one  – exactly one order works; the student has to decide which
 //   any  – any region; the student decides which order to use
@@ -207,13 +207,11 @@ function load(code) {
   state.plot = new RegionPlot($('plot'), problem, state.poly);
   renderLegend();
 
-  // order radios
-  $('order-choice').hidden = state.mode === 'both';
-  $('order-legend').textContent = choosesOrder(state.mode) ? 'Which order will you use?' : 'Order of integration';
+  // order radios: shown only when the student must choose the order.
+  // In the practice modes the (hidden) radio still records the order.
+  $('order-choice').hidden = !choosesOrder(state.mode);
   document.querySelectorAll('input[name=order]').forEach((r) => {
-    r.disabled = (state.mode === 'dydx' || state.mode === 'dxdy') && r.value !== state.mode;
     r.checked = r.value === state.mode;
-    r.closest('label').classList.toggle('disabled', r.disabled);
   });
 
   for (const o of ORDERS) clearBuilder(o);

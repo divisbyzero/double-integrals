@@ -114,9 +114,8 @@ body {
 }
 .order-choice legend { font-weight: 600; margin-bottom: 0.3rem; padding: 0; }
 .order-choice label { cursor: pointer; }
-.order-choice label.disabled { opacity: 0.35; cursor: not-allowed; }
 
-.builder-block + .builder-block { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px dashed var(--line); }
+.builder-block:not([hidden]) ~ .builder-block:not([hidden]) { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px dashed var(--line); }
 .builder {
   display: flex; align-items: center; gap: 0.2rem;
   padding: 0.6rem 0.4rem; background: #f1f5f9; border-radius: 10px;

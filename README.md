@@ -8,8 +8,8 @@ Five buttons generate a new problem:
 
 | Button | The region… | The student… |
 | --- | --- | --- |
-| Practice $dy\,dx$ | can be done $dy\,dx$ | sets it up $dy\,dx$ ($dx\,dy$ is grayed out) |
-| Practice $dx\,dy$ | can be done $dx\,dy$ | sets it up $dx\,dy$ ($dy\,dx$ is grayed out) |
+| Practice $dy\,dx$ | can be done $dy\,dx$ | sets it up $dy\,dx$ |
+| Practice $dx\,dy$ | can be done $dx\,dy$ | sets it up $dx\,dy$ |
 | Both orders | can be done either way | sets up both integrals |
 | Only one order works | works in exactly one order | decides which order, then sets it up |
 | Random | can be any type of region | decides which order to use, then sets it up |
