@@ -89,7 +89,6 @@ const MODES = {
   'from-dxdy': { activity: 'reverse', accepts: bothUsable, given: () => 'dxdy' },
   reverse: { activity: 'reverse', accepts: bothUsable, given: (seed) => (seed % 2 ? 'dydx' : 'dxdy') },
 };
-const DEFAULT_MODE = { setup: 'any', reverse: 'reverse' };
 const choosesOrder = (mode) => mode === 'any' || mode === 'one';
 
 // ---------- problem codes: "<mode>-<template#>-<seed>" ----------
@@ -224,8 +223,11 @@ function load(code) {
   $('problem-code').textContent = code;
   $('problem-code').href = '#' + code;
   document.querySelectorAll('.mode-card').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
-  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.activity === state.activity));
-  document.querySelectorAll('.mode-cards').forEach((c) => (c.hidden = c.dataset.activity !== state.activity));
+  const card = document.querySelector(`.mode-card[data-mode="${state.mode}"]`);
+  const group = card.closest('.picker-group');
+  const kind = $('problem-kind');
+  kind.className = `problem-kind ${state.activity}`;
+  kind.innerHTML = `${group.querySelector('.group-name').textContent}<span class="sep">·</span>${card.querySelector('.mode-title').innerHTML}`;
 
   if (state.activity === 'reverse') {
     const d = problem.orders[state.given];
@@ -554,11 +556,6 @@ function init() {
   });
   makeBuilders();
 
-  document.querySelectorAll('.tab').forEach((b) =>
-    b.addEventListener('click', () => {
-      if (b.dataset.activity !== state.activity) load(newCode(DEFAULT_MODE[b.dataset.activity]));
-    })
-  );
   document.querySelectorAll('.mode-card').forEach((b) =>
     b.addEventListener('click', () => load(newCode(b.dataset.mode)))
   );

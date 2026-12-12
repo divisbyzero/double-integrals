@@ -17,46 +17,52 @@
     <h1>Double Integrals over General Regions</h1>
   </header>
 
-  <nav class="modes" aria-label="Get a new problem">
-    <div class="tabs">
-      <button class="tab" data-activity="setup">Set up the integral</button>
-      <button class="tab" data-activity="reverse">Reverse the order</button>
+  <nav class="picker" aria-label="Get a new problem">
+    <h2 class="picker-title">New problem</h2>
+    <div class="picker-group" data-activity="setup">
+      <div class="group-label">
+        <span class="group-name">Set up the integral</span>
+        <span class="group-desc">You’re given a region; write <span class="tex" data-tex="\iint_R f\,dA"></span> as an iterated integral.</span>
+      </div>
+      <div class="mode-cards">
+        <button class="mode-card" data-mode="dydx">
+          <span class="mode-title">Practice <span class="tex" data-tex="dy\,dx"></span></span>
+        </button>
+        <button class="mode-card" data-mode="dxdy">
+          <span class="mode-title">Practice <span class="tex" data-tex="dx\,dy"></span></span>
+        </button>
+        <button class="mode-card" data-mode="both">
+          <span class="mode-title">Both orders</span>
+          <span class="mode-sub">set up <span class="tex" data-tex="dy\,dx"></span> and <span class="tex" data-tex="dx\,dy"></span></span>
+        </button>
+        <button class="mode-card" data-mode="one">
+          <span class="mode-title">Only one order works</span>
+          <span class="mode-sub">figure out which one</span>
+        </button>
+        <button class="mode-card" data-mode="any">
+          <span class="mode-title">Random</span>
+          <span class="mode-sub">any type of region</span>
+        </button>
+      </div>
     </div>
-    <div class="mode-row">
-    <span class="modes-label">New problem</span>
-    <div class="mode-cards" data-activity="setup">
-      <button class="mode-card" data-mode="dydx">
-        <span class="mode-title">Practice <span class="tex" data-tex="dy\,dx"></span></span>
-      </button>
-      <button class="mode-card" data-mode="dxdy">
-        <span class="mode-title">Practice <span class="tex" data-tex="dx\,dy"></span></span>
-      </button>
-      <button class="mode-card" data-mode="both">
-        <span class="mode-title">Both orders</span>
-        <span class="mode-sub">set up <span class="tex" data-tex="dy\,dx"></span> and <span class="tex" data-tex="dx\,dy"></span></span>
-      </button>
-      <button class="mode-card" data-mode="one">
-        <span class="mode-title">Only one order works</span>
-        <span class="mode-sub">figure out which one</span>
-      </button>
-      <button class="mode-card" data-mode="any">
-        <span class="mode-title">Random</span>
-        <span class="mode-sub">any type of region</span>
-      </button>
-    </div>
-    <div class="mode-cards" data-activity="reverse" hidden>
-      <button class="mode-card" data-mode="from-dydx">
-        <span class="mode-title">Start with <span class="tex" data-tex="dy\,dx"></span></span>
-        <span class="mode-sub">vertical → horizontal strips</span>
-      </button>
-      <button class="mode-card" data-mode="from-dxdy">
-        <span class="mode-title">Start with <span class="tex" data-tex="dx\,dy"></span></span>
-        <span class="mode-sub">horizontal → vertical strips</span>
-      </button>
-      <button class="mode-card" data-mode="reverse">
-        <span class="mode-title">Random</span>
-      </button>
-    </div>
+    <div class="picker-group" data-activity="reverse">
+      <div class="group-label">
+        <span class="group-name">Reverse the order</span>
+        <span class="group-desc">You’re given an iterated integral; rewrite it in the other order.</span>
+      </div>
+      <div class="mode-cards">
+        <button class="mode-card" data-mode="from-dydx">
+          <span class="mode-title">Start with <span class="tex" data-tex="dy\,dx"></span></span>
+          <span class="mode-sub">vertical → horizontal strips</span>
+        </button>
+        <button class="mode-card" data-mode="from-dxdy">
+          <span class="mode-title">Start with <span class="tex" data-tex="dx\,dy"></span></span>
+          <span class="mode-sub">horizontal → vertical strips</span>
+        </button>
+        <button class="mode-card" data-mode="reverse">
+          <span class="mode-title">Random</span>
+        </button>
+      </div>
     </div>
   </nav>
 
@@ -87,6 +93,7 @@
     </section>
 
     <section class="panel work-panel">
+      <p id="problem-kind" class="problem-kind"></p>
       <p id="statement" class="statement"></p>
 
       <fieldset class="order-choice" id="order-choice">

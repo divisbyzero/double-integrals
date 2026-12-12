@@ -3,6 +3,9 @@
 A practice page for multivariable calculus students: set up an iterated
 integral $\iint_R f(x,y)\,dA$ over a nonrectangular region $R$.
 
+Both activities share one page. The **New problem** panel at the top has a row of
+buttons for each activity, and a label above the problem shows which kind it is.
+
 **Activity 1: Set up the integral.** Students see a region, given by its boundary curves or by its vertices, and enter the limits of integration.
 Five buttons generate a new problem:
 
