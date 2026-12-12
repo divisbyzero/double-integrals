@@ -12,6 +12,8 @@
 //   pointsGiven: whether the statement already gives the points (e.g. vertices)
 //   orders: { dydx: {a, b, lo, hi} | null, dxdy: {a, b, lo, hi} | null }
 //            each limit is {s: math.js string, tex: LaTeX}; null = would need splitting
+//            self: 'y = x^2' marks an order whose strips start and end on that same curve
+//            (it works only because the curve can be solved for the other variable on each side)
 // }
 //
 // To add a template, add an object {id, name, generate} to TEMPLATES.
@@ -99,7 +101,12 @@ const swapLimit = (l) => {
   if (l.text) out.text = swapXY(l.text);
   return out;
 };
-const swapDesc = (d) => d && { a: d.a, b: d.b, lo: swapLimit(d.lo), hi: swapLimit(d.hi) };
+const swapDesc = (d) => {
+  if (!d) return d;
+  const out = { a: d.a, b: d.b, lo: swapLimit(d.lo), hi: swapLimit(d.hi) };
+  if (d.self) out.self = swapXY(d.self);
+  return out;
+};
 const swapWhy = (w) => w && (w.kind === 'inverse' ? inverse(swapXY(w.tex)) : w);
 
 export function transposeProblem(p) {
@@ -233,6 +240,7 @@ export const TEMPLATES = [
             b: N(c),
             lo: L(`-sqrt(${c} - y)`, `-\\sqrt{${c} - y}`),
             hi: L(`sqrt(${c} - y)`, `\\sqrt{${c} - y}`),
+            self: `y = ${c} - x^2`,
           },
         });
       }
@@ -244,7 +252,7 @@ export const TEMPLATES = [
         curves: [yc('x^2', 'y = x^2'), yc(String(c), `y = ${c}`)],
         points: [pt(-a, c), pt(a, c)],
         dydx: { a: N(-a), b: N(a), lo: L('x^2', 'x^2'), hi: N(c) },
-        dxdy: { a: N(0), b: N(c), lo: L('-sqrt(y)', '-\\sqrt{y}'), hi: L('sqrt(y)', '\\sqrt{y}') },
+        dxdy: { a: N(0), b: N(c), lo: L('-sqrt(y)', '-\\sqrt{y}'), hi: L('sqrt(y)', '\\sqrt{y}'), self: 'y = x^2' },
       });
     },
   },
@@ -289,6 +297,7 @@ export const TEMPLATES = [
           b: N(c),
           lo: L(`-sqrt(${c} - x)`, `-\\sqrt{${c} - x}`),
           hi: L(`sqrt(${c} - x)`, `\\sqrt{${c} - x}`),
+          self: `x = ${c} - y^2`,
         },
       });
     },
@@ -523,7 +532,13 @@ export const TEMPLATES = [
           curves: [yc('sin(x)', 'y = \\sin x'), yc('0', 'y = 0')],
           points: [pt(0, 0), pt(Math.PI, 0, '(π, 0)'), pt(Math.PI / 2, 1, '(π/2, 1)')],
           dydx: { a: N(0), b: L('pi', '\\pi'), lo: N(0), hi: L('sin(x)', '\\sin x') },
-          dxdy: { a: N(0), b: N(1), lo: L('asin(y)', '\\arcsin y'), hi: L('pi - asin(y)', '\\pi - \\arcsin y') },
+          dxdy: {
+            a: N(0),
+            b: N(1),
+            lo: L('asin(y)', '\\arcsin y'),
+            hi: L('pi - asin(y)', '\\pi - \\arcsin y'),
+            self: 'y = \\sin x',
+          },
         });
       }
       if (v === 'cos-quarter') {

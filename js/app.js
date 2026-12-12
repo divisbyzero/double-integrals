@@ -1,4 +1,13 @@
 // Activity 1: given a region, set up the iterated integral.
+//
+// Four modes (one button each):
+//   any  – any region; the student decides which order to use
+//   dydx – a region that can be done dy dx (dx dy is grayed out)
+//   dxdy – a region that can be done dx dy (dy dx is grayed out)
+//   both – a region that can be done either way; the student sets up both
+// In the last three modes we never ask for an order whose strips run from a
+// curve back to itself (e.g. x = ±sqrt(y) for y = x^2); in "any" mode such an
+// answer is accepted, with a note explaining why it works.
 import { TEMPLATES } from './templates.js';
 import { makeRng } from './rng.js';
 import { parseExpr, plainText } from './mathenv.js';
@@ -16,9 +25,13 @@ const renderMath = (node) =>
     throwOnError: false,
   });
 
-const inputs = { a: $('in-a'), b: $('in-b'), lo: $('in-lo'), hi: $('in-hi') };
+const ORDERS = ['dydx', 'dxdy'];
+const KEYS = ['a', 'b', 'lo', 'hi'];
+const other = (o) => (o === 'dydx' ? 'dxdy' : 'dydx');
+const L = (o) => `$${ORDER_INFO[o].label}$`;
 
 const state = {
+  mode: 'any',
   code: null,
   problem: null,
   poly: null,
@@ -29,9 +42,18 @@ const state = {
   picking: false,
 };
 
-const order = () => document.querySelector('input[name=order]:checked').value;
+// ---------- modes ----------
 
-// ---------- problem codes: "<template#>-<seed>" ----------
+const usable = (p, o) => !!(p.orders[o] && !p.orders[o].self);
+
+const MODES = {
+  any: { accepts: () => true },
+  dydx: { accepts: (p) => usable(p, 'dydx') },
+  dxdy: { accepts: (p) => usable(p, 'dxdy') },
+  both: { accepts: (p) => usable(p, 'dydx') && usable(p, 'dxdy') },
+};
+
+// ---------- problem codes: "<mode>-<template#>-<seed>" ----------
 
 function generate(templateIndex, seed) {
   const T = TEMPLATES[templateIndex];
@@ -39,56 +61,155 @@ function generate(templateIndex, seed) {
 }
 
 function parseCode(str) {
-  const m = /^#?(\d+)-(\d+)$/.exec((str || '').trim());
+  const m = /^#?(?:(any|dydx|dxdy|both)-)?(\d+)-(\d+)$/.exec((str || '').trim());
   if (!m) return null;
-  const t = +m[1] - 1;
+  const t = +m[2] - 1;
   if (t < 0 || t >= TEMPLATES.length) return null;
-  return { t, seed: +m[2] };
+  return { mode: m[1] || 'any', t, seed: +m[3] };
 }
 
-function newCode() {
-  const sel = +$('template-select').value;
-  const t = sel >= 0 ? sel : Math.floor(Math.random() * TEMPLATES.length);
-  let code;
-  do code = `${t + 1}-${1000 + Math.floor(Math.random() * 9000)}`;
-  while (code === state.code);
-  return code;
+function newCode(mode) {
+  for (let tries = 0; tries < 500; tries++) {
+    const t = Math.floor(Math.random() * TEMPLATES.length);
+    const seed = 1000 + Math.floor(Math.random() * 9000);
+    const code = `${mode}-${t + 1}-${seed}`;
+    if (code !== state.code && MODES[mode].accepts(generate(t, seed))) return code;
+  }
+  return `any-1-1000`;
+}
+
+// ---------- integral builders (one per order) ----------
+
+const builders = {};
+
+function makeBuilders() {
+  const host = $('builders');
+  for (const o of ORDERS) {
+    const block = document.createElement('div');
+    block.className = 'builder-block';
+    block.dataset.order = o;
+    const box = (k, label) =>
+      `<input class="lim" data-key="${k}" autocomplete="off" spellcheck="false" aria-label="${label}">`;
+    block.innerHTML = `
+      <div class="builder">
+        <div class="int">${box('b', 'Outer upper limit')}<span class="int-glyph">${tex('\\displaystyle\\int')}</span>${box('a', 'Outer lower limit')}</div>
+        <div class="int">${box('hi', 'Inner upper limit')}<span class="int-glyph">${tex('\\displaystyle\\int')}</span>${box('lo', 'Inner lower limit')}</div>
+        <span class="integrand">${tex(`f(x,y)\\,${ORDER_INFO[o].label}`)}</span>
+      </div>
+      <div class="preview-row"><span class="preview-label">Your integral:</span><span class="preview"></span></div>`;
+    host.appendChild(block);
+    const inputs = {};
+    block.querySelectorAll('input.lim').forEach((el) => {
+      const k = el.dataset.key;
+      inputs[k] = el;
+      el.addEventListener('input', () => {
+        el.classList.remove('ok', 'bad', 'error');
+        updatePreview(o);
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') (state.picking ? reveal(o, k) : check());
+        if (e.key === 'Escape') endPick();
+      });
+      el.addEventListener('mousedown', (e) => {
+        if (!state.picking) return;
+        e.preventDefault();
+        reveal(o, k);
+      });
+    });
+    builders[o] = { block, inputs, preview: block.querySelector('.preview') };
+  }
+}
+
+function clearBuilder(o) {
+  for (const k of KEYS) {
+    const el = builders[o].inputs[k];
+    el.value = '';
+    unreveal(el);
+    el.classList.remove('ok', 'bad', 'error');
+  }
+  updatePreview(o);
+}
+
+function part(o, k) {
+  const p = parseExpr(builders[o].inputs[k].value);
+  if (p.empty) return '\\square';
+  if (p.error) return '\\color{#dc2626}{?}';
+  return p.tex;
+}
+
+function updatePreview(o) {
+  builders[o].preview.innerHTML = tex(
+    `\\int_{${part(o, 'a')}}^{${part(o, 'b')}}\\!\\int_{${part(o, 'lo')}}^{${part(o, 'hi')}} f(x,y)\\,${ORDER_INFO[o].label}`,
+    true
+  );
+}
+
+// The radio's choice (null if none yet).
+const chosenOrder = () => {
+  const r = document.querySelector('input[name=order]:checked');
+  return r ? r.value : null;
+};
+
+// The orders the student is currently working on.
+function activeOrders() {
+  if (state.mode === 'both') return ORDERS;
+  const o = chosenOrder();
+  return o ? [o] : [];
+}
+
+function updateBuilderVisibility() {
+  const act = activeOrders();
+  for (const o of ORDERS) builders[o].block.hidden = !act.includes(o);
 }
 
 // ---------- loading a problem ----------
 
 function load(code) {
-  const parsed = parseCode(code);
-  if (!parsed) return load(newCode());
+  let parsed = parseCode(code);
+  if (!parsed) return load(newCode(state.mode));
+  let problem = generate(parsed.t, parsed.seed);
+  if (!MODES[parsed.mode].accepts(problem)) parsed = { ...parsed, mode: 'any' }; // hand-edited link
+  code = `${parsed.mode}-${parsed.t + 1}-${parsed.seed}`;
+
+  state.mode = parsed.mode;
   state.code = code;
-  state.problem = generate(parsed.t, parsed.seed);
-  state.poly = regionPolygon(state.problem);
+  state.problem = problem;
+  state.poly = regionPolygon(problem);
   state.solved = { dydx: false, dxdy: false };
   history.replaceState(null, '', '#' + code);
   $('problem-code').textContent = code;
   $('problem-code').href = '#' + code;
+  document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
 
-  $('statement').innerHTML =
-    `Let $R$ be ${state.problem.statement}. ` +
-    `Set up $\\iint_R f(x,y)\\,dA$ as an iterated integral.`;
+  const task =
+    state.mode === 'both'
+      ? `Set up $\\iint_R f(x,y)\\,dA$ as an iterated integral in <b>both</b> orders.`
+      : `Set up $\\iint_R f(x,y)\\,dA$ as an iterated integral.`;
+  $('statement').innerHTML = `Let $R$ be ${problem.statement}. ${task}`;
   renderMath($('statement'));
 
-  state.plot = new RegionPlot($('plot'), state.problem, state.poly);
+  state.plot = new RegionPlot($('plot'), problem, state.poly);
   renderLegend();
 
-  for (const k in inputs) {
-    inputs[k].value = '';
-    unreveal(k);
-    inputs[k].classList.remove('ok', 'bad', 'error');
-  }
+  // order radios
+  $('order-choice').hidden = state.mode === 'both';
+  document.querySelectorAll('input[name=order]').forEach((r) => {
+    r.disabled = (state.mode === 'dydx' || state.mode === 'dxdy') && r.value !== state.mode;
+    r.checked = r.value === state.mode;
+    r.closest('label').classList.toggle('disabled', r.disabled);
+  });
+
+  for (const o of ORDERS) clearBuilder(o);
+  updateBuilderVisibility();
   endPick();
   $('feedback').innerHTML = '';
   $('answer').hidden = true;
   $('answer-btn').textContent = 'Show answer';
-  $('points-btn').hidden = state.problem.pointsGiven;
+  $('points-btn').hidden = problem.pointsGiven;
   $('points-btn').textContent = 'Show intersection points';
+  $('strip-orient').hidden = !(state.mode === 'any' || state.mode === 'both');
+  setStripOrientRadio('v');
   stopStrips();
-  updateOrderUI();
 }
 
 function curveName(c, html = true) {
@@ -107,119 +228,140 @@ function renderLegend() {
     lg.innerHTML = '';
     return;
   }
-  lg.innerHTML = curves
-    .map((c, i) => `<span class="legend-item">${swatch(i)}${curveName(c)}</span>`)
-    .join('');
+  lg.innerHTML = curves.map((c, i) => `<span class="legend-item">${swatch(i)}${curveName(c)}</span>`).join('');
   renderMath(lg);
-}
-
-// ---------- order + integral builder ----------
-
-function updateOrderUI() {
-  const o = order();
-  $('integrand').innerHTML = tex(`f(x,y)\\,${ORDER_INFO[o].label}`);
-  for (const k in inputs) {
-    // a revealed limit belongs to the other order, so clear it
-    if (inputs[k].classList.contains('revealed')) {
-      inputs[k].value = '';
-      unreveal(k);
-    }
-    inputs[k].classList.remove('ok', 'bad', 'error');
-  }
-  endPick();
-  updatePreview();
-  if (state.strips) startStrips();
-}
-
-function part(k) {
-  const p = parseExpr(inputs[k].value);
-  if (p.empty) return '\\square';
-  if (p.error) return '\\color{#dc2626}{?}';
-  return p.tex;
-}
-
-function updatePreview() {
-  const o = order();
-  $('preview').innerHTML = tex(
-    `\\int_{${part('a')}}^{${part('b')}}\\!\\int_{${part('lo')}}^{${part('hi')}} f(x,y)\\,${ORDER_INFO[o].label}`,
-    true
-  );
 }
 
 // ---------- checking ----------
 
-function check() {
-  const o = order();
-  const vals = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value]));
-  const res = checkSetup(state.problem, o, vals, state.plot.regionBox);
-  for (const k in inputs) {
-    inputs[k].classList.remove('ok', 'bad', 'error');
-    if (res.fields[k] && !inputs[k].classList.contains('revealed')) inputs[k].classList.add(res.fields[k]);
-  }
-  const msgs = res.messages.slice();
-  if (res.status === 'correct') {
-    state.solved[o] = true;
-    const other = o === 'dydx' ? 'dxdy' : 'dydx';
-    let extra;
-    if (!state.problem.orders[other]) {
-      extra = `${whyUnavailable(state.problem, other)} So $${ORDER_INFO[o].label}$ is the right choice here.`;
-    } else if (state.solved[other]) {
-      extra = 'You’ve now set it up in both orders. Try a new problem!';
-    } else {
-      extra = `This region can also be described in the $${ORDER_INFO[other].label}$ order. Try it!`;
-    }
-    msgs.unshift({ kind: 'good', html: `<b>Correct!</b> ${extra}` });
-  }
+function selfNote(o) {
+  const d = state.problem.orders[o];
+  const { inner, strips } = ORDER_INFO[o];
+  return (
+    `Each ${strips} strip starts and ends on the same curve, $${d.self}$. ` +
+    `This order works only because we can solve $${d.self}$ for $${inner}$ on each side: ` +
+    `$${inner} = ${d.lo.tex}$ and $${inner} = ${d.hi.tex}$.`
+  );
+}
+
+function showMessages(msgs) {
   $('feedback').innerHTML = msgs.map((m) => `<div class="msg ${m.kind}">${m.html}</div>`).join('');
   renderMath($('feedback'));
+}
+
+function runCheck(o) {
+  const b = builders[o];
+  const vals = Object.fromEntries(KEYS.map((k) => [k, b.inputs[k].value]));
+  const res = checkSetup(state.problem, o, vals, state.plot.regionBox);
+  for (const k of KEYS) {
+    const el = b.inputs[k];
+    el.classList.remove('ok', 'bad', 'error');
+    if (res.fields[k] && !el.classList.contains('revealed')) el.classList.add(res.fields[k]);
+  }
+  if (res.status === 'correct') state.solved[o] = true;
+  return res;
+}
+
+function check() {
+  endPick();
+  const act = activeOrders();
+  if (!act.length) {
+    showMessages([{ kind: 'info', html: 'First choose an order of integration.' }]);
+    return;
+  }
+
+  if (state.mode === 'both') {
+    const results = ORDERS.map((o) => [o, runCheck(o)]);
+    if (results.every(([, r]) => r.status === 'correct')) {
+      showMessages([{ kind: 'good', html: '<b>Correct!</b> Both iterated integrals describe $R$.' }]);
+      return;
+    }
+    const msgs = [];
+    for (const [o, r] of results) {
+      if (r.status === 'correct') msgs.push({ kind: 'good', html: `Your ${L(o)} integral is correct.` });
+      else msgs.push(...r.messages.map((m) => ({ ...m, html: `<b>${L(o)}:</b> ${m.html}` })));
+    }
+    showMessages(msgs);
+    return;
+  }
+
+  const o = act[0];
+  const res = runCheck(o);
+  const msgs = res.messages.slice();
+  if (res.status === 'correct') {
+    let extra = '';
+    if (state.problem.orders[o].self) extra += ' ' + selfNote(o);
+    if (state.mode === 'any') {
+      const p = state.problem;
+      const ot = other(o);
+      if (!p.orders[ot]) {
+        extra += ` ${whyUnavailable(p, ot)} So ${L(o)} is the right choice here.`;
+      } else if (p.orders[ot].self) {
+        extra += ` The ${L(ot)} order also works, but only because $${p.orders[ot].self}$ can be solved for $${ORDER_INFO[ot].inner}$ on each side.`;
+      } else if (state.solved[ot]) {
+        extra += ' You’ve now set it up in both orders.';
+      } else {
+        extra += ` This region can also be described in the ${L(ot)} order. Try it!`;
+      }
+    }
+    msgs.unshift({ kind: 'good', html: `<b>Correct!</b>${extra}` });
+  }
+  showMessages(msgs);
 }
 
 // ---------- revealing one limit ----------
 
 function startPick() {
-  const o = order();
-  if (!state.problem.orders[o]) {
-    // this order would need a split: say so, as Check does
-    const res = checkSetup(state.problem, o, {}, state.plot.regionBox);
-    $('feedback').innerHTML = res.messages.map((m) => `<div class="msg ${m.kind}">${m.html}</div>`).join('');
-    renderMath($('feedback'));
+  const act = activeOrders();
+  if (!act.length) {
+    showMessages([{ kind: 'info', html: 'First choose an order of integration.' }]);
+    return;
+  }
+  if (act.length === 1 && !state.problem.orders[act[0]]) {
+    // this order is unavailable: say so, as Check does
+    showMessages(checkSetup(state.problem, act[0], {}, state.plot.regionBox).messages);
     return;
   }
   state.picking = true;
-  $('builder').classList.add('picking');
+  $('builders').classList.add('picking');
   $('pick-prompt').hidden = false;
   $('reveal-btn').textContent = 'Cancel';
 }
 
 function endPick() {
   state.picking = false;
-  $('builder').classList.remove('picking');
+  $('builders').classList.remove('picking');
   $('pick-prompt').hidden = true;
   $('reveal-btn').textContent = 'Show a limit';
 }
 
-function reveal(k) {
-  const lim = state.problem.orders[order()][k];
-  const el = inputs[k];
+function reveal(o, k) {
+  const lim = state.problem.orders[o][k];
+  const el = builders[o].inputs[k];
   el.value = lim.text ?? plainText(lim.s);
   el.classList.remove('ok', 'bad', 'error');
   el.classList.add('revealed');
   el.readOnly = true;
   el.title = 'This limit was revealed';
   endPick();
-  updatePreview();
+  updatePreview(o);
 }
 
-function unreveal(k) {
-  inputs[k].classList.remove('revealed');
-  inputs[k].readOnly = false;
-  inputs[k].title = '';
+function unreveal(el) {
+  el.classList.remove('revealed');
+  el.readOnly = false;
+  el.title = '';
 }
 
 // ---------- strips ----------
 
+function setStripOrientRadio(v) {
+  document.querySelector(`input[name=strip-orient][value=${v}]`).checked = true;
+}
+
 function stripOrient() {
-  return order() === 'dydx' ? 'v' : 'h';
+  if (!$('strip-orient').hidden) return document.querySelector('input[name=strip-orient]:checked').value;
+  return state.mode === 'dxdy' ? 'h' : 'v';
 }
 
 function setStripFromSlider() {
@@ -284,22 +426,25 @@ function showAnswer() {
     $('answer-btn').textContent = 'Show answer';
     return;
   }
-  const rows = ['dydx', 'dxdy'].map((o) => {
+  const shown = state.mode === 'dydx' || state.mode === 'dxdy' ? [state.mode] : ORDERS;
+  const rows = shown.map((o) => {
     const d = state.problem.orders[o];
-    const label = `$${ORDER_INFO[o].label}$`;
     if (!d) {
       const why = state.problem.why && state.problem.why[o];
       const text =
         why && why.kind === 'inverse'
           ? `not practical: you would need to solve $${why.tex}$ for $${ORDER_INFO[o].inner}$.`
           : 'would require splitting $R$ into more than one integral.';
-      return `<div class="answer-row"><span class="answer-label">${label}</span><span>${text}</span></div>`;
+      return `<div class="answer-row"><span class="answer-label">${L(o)}</span><span>${text}</span></div>`;
     }
     const integral = tex(
       `\\int_{${d.a.tex}}^{${d.b.tex}}\\!\\int_{${d.lo.tex}}^{${d.hi.tex}} f(x,y)\\,${ORDER_INFO[o].label}`,
       true
     );
-    return `<div class="answer-row"><span class="answer-label">${label}</span>${integral}</div>`;
+    const note = d.self
+      ? `<span class="answer-note">(works only because $${d.self}$ can be solved for $${ORDER_INFO[o].inner}$ on each side)</span>`
+      : '';
+    return `<div class="answer-row"><span class="answer-label">${L(o)}</span>${integral}${note}</div>`;
   });
   box.innerHTML = rows.join('');
   renderMath(box);
@@ -310,38 +455,26 @@ function showAnswer() {
 // ---------- wiring ----------
 
 function init() {
-  const sel = $('template-select');
-  sel.innerHTML =
-    `<option value="-1">Any type</option>` +
-    TEMPLATES.map((T, i) => `<option value="${i}">${T.name}</option>`).join('');
-
   document.querySelectorAll('.tex[data-tex]').forEach((n) => {
     n.innerHTML = tex(n.dataset.tex);
   });
+  makeBuilders();
 
-  for (const k in inputs) {
-    inputs[k].addEventListener('input', () => {
-      inputs[k].classList.remove('ok', 'bad', 'error');
-      updatePreview();
-    });
-    inputs[k].addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') (state.picking ? reveal(k) : check());
-      if (e.key === 'Escape') endPick();
-    });
-    inputs[k].addEventListener('mousedown', (e) => {
-      if (!state.picking) return;
-      e.preventDefault();
-      reveal(k);
-    });
-  }
+  document.querySelectorAll('.mode-btn').forEach((b) =>
+    b.addEventListener('click', () => load(newCode(b.dataset.mode)))
+  );
   document.querySelectorAll('input[name=order]').forEach((r) =>
     r.addEventListener('change', () => {
       $('feedback').innerHTML = '';
-      updateOrderUI();
+      endPick();
+      updateBuilderVisibility();
+      setStripOrientRadio(r.value === 'dydx' ? 'v' : 'h');
+      if (state.strips) startStrips();
     })
   );
-  $('new-btn').addEventListener('click', () => load(newCode()));
-  sel.addEventListener('change', () => load(newCode()));
+  document.querySelectorAll('input[name=strip-orient]').forEach((r) =>
+    r.addEventListener('change', () => state.strips && startStrips())
+  );
   $('check-btn').addEventListener('click', check);
   $('strip-btn').addEventListener('click', () => (state.strips ? stopStrips() : startStrips()));
   $('strip-slider').addEventListener('input', () => {
@@ -362,7 +495,7 @@ function init() {
     if (location.hash.slice(1) !== state.code) load(location.hash.slice(1));
   });
 
-  load(parseCode(location.hash) ? location.hash.slice(1) : newCode());
+  load(parseCode(location.hash) ? location.hash.slice(1) : newCode('any'));
 }
 
 init();

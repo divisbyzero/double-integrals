@@ -22,6 +22,10 @@
       <svg id="plot" role="img" aria-label="Graph of the region R"></svg>
       <div id="legend" class="legend"></div>
       <div id="strip-controls" class="strip-controls" hidden>
+        <div id="strip-orient" class="strip-orient" hidden>
+          <label><input type="radio" name="strip-orient" value="v" checked> vertical strips</label>
+          <label><input type="radio" name="strip-orient" value="h"> horizontal strips</label>
+        </div>
         <input type="range" id="strip-slider" min="0" max="1000" value="0" aria-label="Move the strip">
         <p id="strip-caption" class="strip-caption"></p>
       </div>
@@ -29,39 +33,23 @@
 
     <section class="panel work-panel">
       <div class="toolbar">
-        <label>Region type
-          <select id="template-select"></select>
-        </label>
-        <button id="new-btn" class="btn primary">New problem</button>
+        <span class="toolbar-label">New problem:</span>
+        <button class="btn mode-btn" data-mode="any">Choose the order yourself</button>
+        <button class="btn mode-btn" data-mode="dydx">Use <span class="tex" data-tex="dy\,dx"></span></button>
+        <button class="btn mode-btn" data-mode="dxdy">Use <span class="tex" data-tex="dx\,dy"></span></button>
+        <button class="btn mode-btn" data-mode="both">Use both orders</button>
       </div>
 
       <p id="statement" class="statement"></p>
 
-      <fieldset class="order-choice">
+      <fieldset class="order-choice" id="order-choice">
         <legend>Order of integration</legend>
-        <label><input type="radio" name="order" value="dydx" checked> <span class="tex" data-tex="dy\,dx"></span></label>
+        <label><input type="radio" name="order" value="dydx"> <span class="tex" data-tex="dy\,dx"></span></label>
         <label><input type="radio" name="order" value="dxdy"> <span class="tex" data-tex="dx\,dy"></span></label>
       </fieldset>
 
-      <div class="builder" id="builder">
-        <div class="int">
-          <input id="in-b" class="lim" autocomplete="off" spellcheck="false" aria-label="Outer upper limit">
-          <span class="int-glyph tex" data-tex="\displaystyle\int"></span>
-          <input id="in-a" class="lim" autocomplete="off" spellcheck="false" aria-label="Outer lower limit">
-        </div>
-        <div class="int">
-          <input id="in-hi" class="lim" autocomplete="off" spellcheck="false" aria-label="Inner upper limit">
-          <span class="int-glyph tex" data-tex="\displaystyle\int"></span>
-          <input id="in-lo" class="lim" autocomplete="off" spellcheck="false" aria-label="Inner lower limit">
-        </div>
-        <span id="integrand" class="integrand"></span>
-      </div>
+      <div id="builders"></div>
       <p id="pick-prompt" class="pick-prompt" hidden>Click the limit you want to see.</p>
-
-      <div class="preview-row">
-        <span class="preview-label">Your integral:</span>
-        <span id="preview"></span>
-      </div>
 
       <div class="actions">
         <button id="check-btn" class="btn primary">Check</button>
