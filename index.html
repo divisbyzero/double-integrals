@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Double Integrals over General Regions</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext x='4' y='26' font-size='28' font-family='serif'%3E%E2%88%AC%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/katex/katex.min.js"></script>
+  <script src="vendor/katex/auto-render.min.js"></script>
+  <script src="vendor/math.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <h1>Double Integrals over General Regions</h1>
+    <p class="subtitle">Activity 1 · Set up the iterated integral</p>
+  </header>
+
+  <main class="layout">
+    <section class="panel plot-panel">
+      <svg id="plot" role="img" aria-label="Graph of the region R"></svg>
+      <div id="legend" class="legend"></div>
+      <div id="strip-controls" class="strip-controls" hidden>
+        <input type="range" id="strip-slider" min="0" max="1000" value="0" aria-label="Move the strip">
+        <p id="strip-caption" class="strip-caption"></p>
+      </div>
+    </section>
+
+    <section class="panel work-panel">
+      <div class="toolbar">
+        <label>Region type
+          <select id="template-select"></select>
+        </label>
+        <button id="new-btn" class="btn primary">New problem</button>
+        <span class="problem-code">Problem <a id="problem-code" href="#">—</a></span>
+      </div>
+
+      <p id="statement" class="statement"></p>
+
+      <fieldset class="order-choice">
+        <legend>Order of integration</legend>
+        <label><input type="radio" name="order" value="dydx" checked> <span class="tex" data-tex="dy\,dx"></span> <span class="hint-text">(vertical strips)</span></label>
+        <label><input type="radio" name="order" value="dxdy"> <span class="tex" data-tex="dx\,dy"></span> <span class="hint-text">(horizontal strips)</span></label>
+      </fieldset>
+
+      <div class="builder" id="builder">
+        <div class="int">
+          <input id="in-b" class="lim" autocomplete="off" spellcheck="false" aria-label="Outer upper limit">
+          <span class="int-glyph tex" data-tex="\displaystyle\int"></span>
+          <input id="in-a" class="lim" autocomplete="off" spellcheck="false" aria-label="Outer lower limit">
+        </div>
+        <div class="int">
+          <input id="in-hi" class="lim" autocomplete="off" spellcheck="false" aria-label="Inner upper limit">
+          <span class="int-glyph tex" data-tex="\displaystyle\int"></span>
+          <input id="in-lo" class="lim" autocomplete="off" spellcheck="false" aria-label="Inner lower limit">
+        </div>
+        <span id="integrand" class="integrand"></span>
+      </div>
+
+      <div class="preview-row">
+        <span class="preview-label">Your integral:</span>
+        <span id="preview"></span>
+      </div>
+
+      <div class="actions">
+        <button id="check-btn" class="btn primary">Check</button>
+        <button id="strip-btn" class="btn">Show strips</button>
+        <button id="points-btn" class="btn">Show intersection points</button>
+        <button id="answer-btn" class="btn subtle">Show answer</button>
+      </div>
+
+      <div id="feedback" class="feedback" aria-live="polite"></div>
+      <div id="answer" class="answer" hidden></div>
+
+      <details class="help">
+        <summary>How to type math</summary>
+        <table>
+          <tr><td><code>x^2</code></td><td class="tex" data-tex="x^2"></td><td><code>sqrt(4 - x^2)</code></td><td class="tex" data-tex="\sqrt{4-x^2}"></td></tr>
+          <tr><td><code>e^x</code></td><td class="tex" data-tex="e^x"></td><td><code>ln(y)</code></td><td class="tex" data-tex="\ln y"></td></tr>
+          <tr><td><code>2*x</code> or <code>2x</code></td><td class="tex" data-tex="2x"></td><td><code>x/2</code></td><td class="tex" data-tex="\tfrac{x}{2}"></td></tr>
+          <tr><td><code>pi</code></td><td class="tex" data-tex="\pi"></td><td><code>arcsin(y)</code></td><td class="tex" data-tex="\arcsin y"></td></tr>
+          <tr><td><code>cbrt(y)</code></td><td class="tex" data-tex="\sqrt[3]{y}"></td><td><code>y^(1/3)</code></td><td class="tex" data-tex="y^{1/3}"></td></tr>
+        </table>
+        <p>Any equivalent form is accepted. Press <kbd>Enter</kbd> in any box to check.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Share a problem by copying its link: the problem number is in the URL.
+  </footer>
+</body>
+</html>
