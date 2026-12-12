@@ -256,7 +256,9 @@ function load(code) {
   $('answer-btn').textContent = 'Show answer';
   $('points-btn').hidden = state.activity === 'setup' && problem.pointsGiven;
   $('points-btn').textContent = 'Show intersection points';
-  $('strip-orient').hidden = !(choosesOrder(state.mode) || state.mode === 'both' || state.activity === 'reverse');
+  // Strips follow the order being set up. Only when there's more than one
+  // order in play (setting up both, or reversing) can the student switch.
+  $('strip-orient').hidden = !(state.mode === 'both' || state.activity === 'reverse');
   setRegionVisible(false);
   setStripOrientRadio(state.target === 'dxdy' ? 'h' : 'v');
   stopStrips();
@@ -428,7 +430,6 @@ function unreveal(el) {
 function setRegionVisible(on) {
   $('region-view').hidden = !on;
   $('region-placeholder').hidden = on;
-  $('region-btn').textContent = on ? 'Hide region' : 'Show region';
   if (!on) stopStrips();
   updateButtons();
 }
@@ -575,7 +576,7 @@ function init() {
     r.addEventListener('change', () => state.strips && startStrips())
   );
   $('check-btn').addEventListener('click', check);
-  $('region-btn').addEventListener('click', () => setRegionVisible(!regionVisible()));
+  $('region-btn').addEventListener('click', () => setRegionVisible(true));
   $('strip-btn').addEventListener('click', () => (state.strips ? stopStrips() : startStrips()));
   $('strip-slider').addEventListener('input', () => {
     cancelAnimationFrame(state.anim);
