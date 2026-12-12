@@ -4,18 +4,19 @@ A practice page for multivariable calculus students: set up an iterated
 integral $\iint_R f(x,y)\,dA$ over a nonrectangular region $R$.
 
 **Activity 1: Set up the integral.** Students see a region, given by its boundary curves or by its vertices, and enter the limits of integration.
-Four buttons generate a new problem:
+Five buttons generate a new problem:
 
 | Button | The region… | The student… |
 | --- | --- | --- |
-| Choose the order yourself | can be any region | decides whether to use $dy\,dx$ or $dx\,dy$ |
-| Use $dy\,dx$ | can be done $dy\,dx$ | sets it up $dy\,dx$ ($dx\,dy$ is grayed out) |
-| Use $dx\,dy$ | can be done $dx\,dy$ | sets it up $dx\,dy$ ($dy\,dx$ is grayed out) |
-| Use both orders | can be done either way | sets up both integrals |
+| Practice $dy\,dx$ | can be done $dy\,dx$ | sets it up $dy\,dx$ ($dx\,dy$ is grayed out) |
+| Practice $dx\,dy$ | can be done $dx\,dy$ | sets it up $dx\,dy$ ($dy\,dx$ is grayed out) |
+| Both orders | can be done either way | sets up both integrals |
+| Only one order works | works in exactly one order | decides which order, then sets it up |
+| Any region | can be any region | decides which order to use |
 
-The last three modes never ask for an order whose strips start and end on the same curve.
+The first four modes never ask for an order whose strips start and end on the same curve.
 An example is $dx\,dy$ for $y = x^2$ and $y = 4$, with $x$ from $-\sqrt{y}$ to $\sqrt{y}$.
-In "Choose the order yourself", such an answer is accepted.
+In "Any region", such an answer is accepted.
 A note explains that it works only because the curve can be solved for $x$ on each side.
 (Circles are not treated this way: $x^2 + y^2 = r^2$ is symmetric in $x$ and $y$.)
 

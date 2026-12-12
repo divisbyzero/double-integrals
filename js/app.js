@@ -1,10 +1,11 @@
 // Activity 1: given a region, set up the iterated integral.
 //
-// Four modes (one button each):
-//   any  – any region; the student decides which order to use
+// Five modes (one button each):
 //   dydx – a region that can be done dy dx (dx dy is grayed out)
 //   dxdy – a region that can be done dx dy (dy dx is grayed out)
 //   both – a region that can be done either way; the student sets up both
+//   one  – exactly one order works; the student has to decide which
+//   any  – any region; the student decides which order to use
 // In the last three modes we never ask for an order whose strips run from a
 // curve back to itself (e.g. x = ±sqrt(y) for y = x^2); in "any" mode such an
 // answer is accepted, with a note explaining why it works.
@@ -46,12 +47,31 @@ const state = {
 
 const usable = (p, o) => !!(p.orders[o] && !p.orders[o].self);
 
+const SETUP = 'Set up $\\iint_R f(x,y)\\,dA$ as an iterated integral';
 const MODES = {
-  any: { accepts: () => true },
-  dydx: { accepts: (p) => usable(p, 'dydx') },
-  dxdy: { accepts: (p) => usable(p, 'dxdy') },
-  both: { accepts: (p) => usable(p, 'dydx') && usable(p, 'dxdy') },
+  dydx: {
+    accepts: (p) => usable(p, 'dydx'),
+    task: `${SETUP} in the order $dy\\,dx$.`,
+  },
+  dxdy: {
+    accepts: (p) => usable(p, 'dxdy'),
+    task: `${SETUP} in the order $dx\\,dy$.`,
+  },
+  both: {
+    accepts: (p) => usable(p, 'dydx') && usable(p, 'dxdy'),
+    task: `${SETUP} in <b>both</b> orders: once $dy\\,dx$ and once $dx\\,dy$.`,
+  },
+  one: {
+    // exactly one order works, and it is not a curve-to-itself one
+    accepts: (p) => usable(p, 'dydx') !== usable(p, 'dxdy') && !(p.orders.dydx && p.orders.dxdy),
+    task: `Only one order of integration works for $R$. Decide which one, then s${SETUP.slice(1)}.`,
+  },
+  any: {
+    accepts: () => true,
+    task: `${SETUP}. You choose the order of integration.`,
+  },
 };
+const choosesOrder = (mode) => mode === 'any' || mode === 'one';
 
 // ---------- problem codes: "<mode>-<template#>-<seed>" ----------
 
@@ -61,7 +81,7 @@ function generate(templateIndex, seed) {
 }
 
 function parseCode(str) {
-  const m = /^#?(?:(any|dydx|dxdy|both)-)?(\d+)-(\d+)$/.exec((str || '').trim());
+  const m = /^#?(?:(any|one|dydx|dxdy|both)-)?(\d+)-(\d+)$/.exec((str || '').trim());
   if (!m) return null;
   const t = +m[2] - 1;
   if (t < 0 || t >= TEMPLATES.length) return null;
@@ -179,13 +199,9 @@ function load(code) {
   history.replaceState(null, '', '#' + code);
   $('problem-code').textContent = code;
   $('problem-code').href = '#' + code;
-  document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+  document.querySelectorAll('.mode-card').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
 
-  const task =
-    state.mode === 'both'
-      ? `Set up $\\iint_R f(x,y)\\,dA$ as an iterated integral in <b>both</b> orders.`
-      : `Set up $\\iint_R f(x,y)\\,dA$ as an iterated integral.`;
-  $('statement').innerHTML = `Let $R$ be ${problem.statement}. ${task}`;
+  $('statement').innerHTML = `Let $R$ be ${problem.statement}. ${MODES[state.mode].task}`;
   renderMath($('statement'));
 
   state.plot = new RegionPlot($('plot'), problem, state.poly);
@@ -193,6 +209,7 @@ function load(code) {
 
   // order radios
   $('order-choice').hidden = state.mode === 'both';
+  $('order-legend').textContent = choosesOrder(state.mode) ? 'Which order will you use?' : 'Order of integration';
   document.querySelectorAll('input[name=order]').forEach((r) => {
     r.disabled = (state.mode === 'dydx' || state.mode === 'dxdy') && r.value !== state.mode;
     r.checked = r.value === state.mode;
@@ -207,7 +224,7 @@ function load(code) {
   $('answer-btn').textContent = 'Show answer';
   $('points-btn').hidden = problem.pointsGiven;
   $('points-btn').textContent = 'Show intersection points';
-  $('strip-orient').hidden = !(state.mode === 'any' || state.mode === 'both');
+  $('strip-orient').hidden = !(choosesOrder(state.mode) || state.mode === 'both');
   setStripOrientRadio('v');
   stopStrips();
 }
@@ -291,7 +308,7 @@ function check() {
   if (res.status === 'correct') {
     let extra = '';
     if (state.problem.orders[o].self) extra += ' ' + selfNote(o);
-    if (state.mode === 'any') {
+    if (choosesOrder(state.mode)) {
       const p = state.problem;
       const ot = other(o);
       if (!p.orders[ot]) {
@@ -460,7 +477,7 @@ function init() {
   });
   makeBuilders();
 
-  document.querySelectorAll('.mode-btn').forEach((b) =>
+  document.querySelectorAll('.mode-card').forEach((b) =>
     b.addEventListener('click', () => load(newCode(b.dataset.mode)))
   );
   document.querySelectorAll('input[name=order]').forEach((r) =>
