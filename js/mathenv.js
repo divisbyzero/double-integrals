@@ -107,3 +107,24 @@ export function evalConst(expr) {
 export function close(a, b, tol = 1e-6) {
   return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= tol * (1 + Math.abs(b));
 }
+
+// Turn a template limit (math.js string) into the plain notation students type,
+// e.g. "(1/2)*y + (0)" -> "y/2", "log(4)" -> "ln(4)", "exp(x)" -> "e^x".
+export function plainText(s) {
+  let out = s;
+  // simplify only when no function is applied to a constant (simplify would evaluate ln(4) to 1.386…)
+  if (!/[a-z]+\(\s*[\d.]+\s*\)/.test(s)) {
+    try {
+      out = M.simplify(s).toString();
+    } catch (e) {
+      out = s;
+    }
+  }
+  return out
+    .replace(/\s*([\^*/])\s*/g, '$1')
+    .replace(/(\d)\*([xy])/g, '$1$2')
+    .replace(/\bexp\(1\)/g, 'e')
+    .replace(/\bexp\(([xy]|\d+)\)/g, 'e^$1')
+    .replace(/\blog\(/g, 'ln(')
+    .replace(/\ba(sin|cos|tan)\(/g, 'arc$1(');
+}

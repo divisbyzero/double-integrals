@@ -1,7 +1,7 @@
 // Activity 1: given a region, set up the iterated integral.
 import { TEMPLATES } from './templates.js';
 import { makeRng } from './rng.js';
-import { parseExpr } from './mathenv.js';
+import { parseExpr, plainText } from './mathenv.js';
 import { regionPolygon } from './region.js';
 import { RegionPlot, COLORS } from './plot.js';
 import { checkSetup, ORDER_INFO } from './check.js';
@@ -26,6 +26,7 @@ const state = {
   solved: { dydx: false, dxdy: false },
   strips: false,
   anim: null,
+  picking: false,
 };
 
 const order = () => document.querySelector('input[name=order]:checked').value;
@@ -77,8 +78,10 @@ function load(code) {
 
   for (const k in inputs) {
     inputs[k].value = '';
+    unreveal(k);
     inputs[k].classList.remove('ok', 'bad', 'error');
   }
+  endPick();
   $('feedback').innerHTML = '';
   $('answer').hidden = true;
   $('answer-btn').textContent = 'Show answer';
@@ -114,11 +117,16 @@ function renderLegend() {
 
 function updateOrderUI() {
   const o = order();
-  const { outer } = ORDER_INFO[o];
   $('integrand').innerHTML = tex(`f(x,y)\\,${ORDER_INFO[o].label}`);
-  inputs.a.placeholder = inputs.b.placeholder = 'a number';
-  inputs.lo.placeholder = inputs.hi.placeholder = `in terms of ${outer}`;
-  for (const k in inputs) inputs[k].classList.remove('ok', 'bad', 'error');
+  for (const k in inputs) {
+    // a revealed limit belongs to the other order, so clear it
+    if (inputs[k].classList.contains('revealed')) {
+      inputs[k].value = '';
+      unreveal(k);
+    }
+    inputs[k].classList.remove('ok', 'bad', 'error');
+  }
+  endPick();
   updatePreview();
   if (state.strips) startStrips();
 }
@@ -146,7 +154,7 @@ function check() {
   const res = checkSetup(state.problem, o, vals, state.plot.regionBox);
   for (const k in inputs) {
     inputs[k].classList.remove('ok', 'bad', 'error');
-    if (res.fields[k]) inputs[k].classList.add(res.fields[k]);
+    if (res.fields[k] && !inputs[k].classList.contains('revealed')) inputs[k].classList.add(res.fields[k]);
   }
   const msgs = res.messages.slice();
   if (res.status === 'correct') {
@@ -164,6 +172,48 @@ function check() {
   }
   $('feedback').innerHTML = msgs.map((m) => `<div class="msg ${m.kind}">${m.html}</div>`).join('');
   renderMath($('feedback'));
+}
+
+// ---------- revealing one limit ----------
+
+function startPick() {
+  const o = order();
+  if (!state.problem.orders[o]) {
+    // this order would need a split: say so, as Check does
+    const res = checkSetup(state.problem, o, {}, state.plot.regionBox);
+    $('feedback').innerHTML = res.messages.map((m) => `<div class="msg ${m.kind}">${m.html}</div>`).join('');
+    renderMath($('feedback'));
+    return;
+  }
+  state.picking = true;
+  $('builder').classList.add('picking');
+  $('pick-prompt').hidden = false;
+  $('reveal-btn').textContent = 'Cancel';
+}
+
+function endPick() {
+  state.picking = false;
+  $('builder').classList.remove('picking');
+  $('pick-prompt').hidden = true;
+  $('reveal-btn').textContent = 'Show a limit';
+}
+
+function reveal(k) {
+  const lim = state.problem.orders[order()][k];
+  const el = inputs[k];
+  el.value = lim.text ?? plainText(lim.s);
+  el.classList.remove('ok', 'bad', 'error');
+  el.classList.add('revealed');
+  el.readOnly = true;
+  el.title = 'This limit was revealed';
+  endPick();
+  updatePreview();
+}
+
+function unreveal(k) {
+  inputs[k].classList.remove('revealed');
+  inputs[k].readOnly = false;
+  inputs[k].title = '';
 }
 
 // ---------- strips ----------
@@ -268,7 +318,13 @@ function init() {
       updatePreview();
     });
     inputs[k].addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') check();
+      if (e.key === 'Enter') (state.picking ? reveal(k) : check());
+      if (e.key === 'Escape') endPick();
+    });
+    inputs[k].addEventListener('mousedown', (e) => {
+      if (!state.picking) return;
+      e.preventDefault();
+      reveal(k);
     });
   }
   document.querySelectorAll('input[name=order]').forEach((r) =>
@@ -291,6 +347,10 @@ function init() {
     $('points-btn').textContent = on ? 'Hide intersection points' : 'Show intersection points';
   });
   $('answer-btn').addEventListener('click', showAnswer);
+  $('reveal-btn').addEventListener('click', () => (state.picking ? endPick() : startPick()));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') endPick();
+  });
   window.addEventListener('hashchange', () => {
     if (location.hash.slice(1) !== state.code) load(location.hash.slice(1));
   });

@@ -15,7 +15,6 @@
 <body>
   <header class="site-header">
     <h1>Double Integrals over General Regions</h1>
-    <p class="subtitle">Activity 1 · Set up the iterated integral</p>
   </header>
 
   <main class="layout">
@@ -34,15 +33,14 @@
           <select id="template-select"></select>
         </label>
         <button id="new-btn" class="btn primary">New problem</button>
-        <span class="problem-code">Problem <a id="problem-code" href="#">—</a></span>
       </div>
 
       <p id="statement" class="statement"></p>
 
       <fieldset class="order-choice">
         <legend>Order of integration</legend>
-        <label><input type="radio" name="order" value="dydx" checked> <span class="tex" data-tex="dy\,dx"></span> <span class="hint-text">(vertical strips)</span></label>
-        <label><input type="radio" name="order" value="dxdy"> <span class="tex" data-tex="dx\,dy"></span> <span class="hint-text">(horizontal strips)</span></label>
+        <label><input type="radio" name="order" value="dydx" checked> <span class="tex" data-tex="dy\,dx"></span></label>
+        <label><input type="radio" name="order" value="dxdy"> <span class="tex" data-tex="dx\,dy"></span></label>
       </fieldset>
 
       <div class="builder" id="builder">
@@ -58,6 +56,7 @@
         </div>
         <span id="integrand" class="integrand"></span>
       </div>
+      <p id="pick-prompt" class="pick-prompt" hidden>Click the limit you want to see.</p>
 
       <div class="preview-row">
         <span class="preview-label">Your integral:</span>
@@ -68,6 +67,7 @@
         <button id="check-btn" class="btn primary">Check</button>
         <button id="strip-btn" class="btn">Show strips</button>
         <button id="points-btn" class="btn">Show intersection points</button>
+        <button id="reveal-btn" class="btn">Show a limit</button>
         <button id="answer-btn" class="btn subtle">Show answer</button>
       </div>
 
@@ -89,7 +89,8 @@
   </main>
 
   <footer class="site-footer">
-    Share a problem by copying its link: the problem number is in the URL.
+    <span class="problem-code">Problem <a id="problem-code" href="#">—</a></span>
+    · To share this problem, copy the page’s link.
   </footer>
 </body>
 </html>

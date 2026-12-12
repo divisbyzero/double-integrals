@@ -51,23 +51,25 @@ const N = (n) => L(String(n), String(n));
 // m*v + c as a limit (m, c rationals)
 function lin(m, c, v) {
   const s = `${qS(m)}*${v} + ${qS(c)}`;
+  // terms with their sign separated: {neg, tex, text}
+  const vTerm = (r) => {
+    const n = Math.abs(r.n);
+    const tex = n === 1 && r.d === 1 ? v : r.d === 1 ? `${n}${v}` : `\\tfrac{${n}}{${r.d}}${v}`;
+    const text = r.d === 1 ? (n === 1 ? v : `${n}${v}`) : `${n === 1 ? '' : n}${v}/${r.d}`;
+    return { neg: r.n < 0, tex, text };
+  };
+  const cTerm = (r) => {
+    const n = Math.abs(r.n);
+    return { neg: r.n < 0, tex: qTex(q(n, r.d)), text: r.d === 1 ? `${n}` : `${n}/${r.d}` };
+  };
+  const terms = [];
+  if (!m.isZero) terms.push(vTerm(m));
+  if (!c.isZero || terms.length === 0) terms.push(cTerm(c));
   // write "2 - y" rather than "-y + 2"
-  if (m.n < 0 && c.n > 0) {
-    const am = q(-m.n, m.d);
-    const mt = am.n === 1 && am.d === 1 ? v : qTex(am) + v;
-    return L(s, `${qTex(c)} - ${mt}`);
-  }
-  let tex = '';
-  if (!m.isZero) {
-    if (m.n === 1 && m.d === 1) tex = v;
-    else if (m.n === -1 && m.d === 1) tex = '-' + v;
-    else tex = qTex(m) + v;
-  }
-  if (!c.isZero || tex === '') {
-    if (tex === '') tex = qTex(c);
-    else tex += (c.n < 0 ? ' - ' : ' + ') + qTex(q(Math.abs(c.n), c.d));
-  }
-  return L(s, tex);
+  if (terms.length === 2 && terms[0].neg && !terms[1].neg) terms.reverse();
+  const join = (key) =>
+    terms.map((t, i) => (i === 0 ? (t.neg ? '-' : '') : t.neg ? ' - ' : ' + ') + t[key]).join('');
+  return { s, tex: join('tex'), text: join('text') };
 }
 
 const yc = (s, tex) => ({ kind: 'y', s, tex });
