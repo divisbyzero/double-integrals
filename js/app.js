@@ -1,11 +1,13 @@
 // Activity 1: given a region, set up the iterated integral.
+// Activity 2: given an iterated integral, reverse the order of integration.
 //
-// Five modes (one button each):
+// Activity 1 has five modes (one button each):
 //   dydx – a region that can be done dy dx; the student sets it up dy dx
 //   dxdy – a region that can be done dx dy; the student sets it up dx dy
 //   both – a region that can be done either way; the student sets up both
 //   one  – exactly one order works; the student has to decide which
 //   any  – any region; the student decides which order to use
+// Activity 2 has three: start from dy dx, start from dx dy, or either (random).
 // In the last three modes we never ask for an order whose strips run from a
 // curve back to itself (e.g. x = ±sqrt(y) for y = x^2); in "any" mode such an
 // answer is accepted, with a note explaining why it works.
@@ -14,7 +16,7 @@ import { makeRng } from './rng.js';
 import { parseExpr, plainText } from './mathenv.js';
 import { regionPolygon } from './region.js';
 import { RegionPlot, COLORS } from './plot.js';
-import { checkSetup, ORDER_INFO, whyUnavailable } from './check.js';
+import { checkSetup, ORDER_INFO, whyUnavailable, keptOriginalLimits } from './check.js';
 
 const $ = (id) => document.getElementById(id);
 const katex = globalThis.katex;
@@ -38,6 +40,9 @@ const state = {
   poly: null,
   plot: null,
   solved: { dydx: false, dxdy: false },
+  activity: 'setup', // 'setup' or 'reverse'
+  given: null, // reverse: the order of the integral we show
+  target: null, // reverse: the order the student writes
   strips: false,
   anim: null,
   picking: false,
@@ -48,29 +53,43 @@ const state = {
 const usable = (p, o) => !!(p.orders[o] && !p.orders[o].self);
 
 const SETUP = 'Set up $\\iint_R f(x,y)\\,dA$ as an iterated integral';
+const bothUsable = (p) => usable(p, 'dydx') && usable(p, 'dxdy');
 const MODES = {
+  // Activity 1: set up the integral
   dydx: {
+    activity: 'setup',
     accepts: (p) => usable(p, 'dydx'),
     task: `${SETUP} in the order $dy\\,dx$.`,
   },
   dxdy: {
+    activity: 'setup',
     accepts: (p) => usable(p, 'dxdy'),
     task: `${SETUP} in the order $dx\\,dy$.`,
   },
   both: {
-    accepts: (p) => usable(p, 'dydx') && usable(p, 'dxdy'),
+    activity: 'setup',
+    accepts: bothUsable,
     task: `${SETUP} in <b>both</b> orders: once $dy\\,dx$ and once $dx\\,dy$.`,
   },
   one: {
+    activity: 'setup',
     // exactly one order works, and it is not a curve-to-itself one
     accepts: (p) => usable(p, 'dydx') !== usable(p, 'dxdy') && !(p.orders.dydx && p.orders.dxdy),
     task: `Only one order of integration works for $R$. Decide which one, then s${SETUP.slice(1)}.`,
   },
   any: {
+    activity: 'setup',
     accepts: () => true,
     task: `Decide which order of integration to use, then s${SETUP.slice(1)}.`,
   },
+
+  // Activity 2: reverse the order of a given integral.
+  // Only regions where both orders are single, natural integrals.
+  'from-dydx': { activity: 'reverse', accepts: bothUsable, given: () => 'dydx' },
+  'from-dxdy': { activity: 'reverse', accepts: bothUsable, given: () => 'dxdy' },
+  reverse: { activity: 'reverse', accepts: bothUsable, given: (seed) => (seed % 2 ? 'dydx' : 'dxdy') },
 };
+const DEFAULT_MODE = { setup: 'any', reverse: 'reverse' };
 const choosesOrder = (mode) => mode === 'any' || mode === 'one';
 
 // ---------- problem codes: "<mode>-<template#>-<seed>" ----------
@@ -81,7 +100,7 @@ function generate(templateIndex, seed) {
 }
 
 function parseCode(str) {
-  const m = /^#?(?:(any|one|dydx|dxdy|both)-)?(\d+)-(\d+)$/.exec((str || '').trim());
+  const m = /^#?(?:(any|one|dydx|dxdy|both|from-dydx|from-dxdy|reverse)-)?(\d+)-(\d+)$/.exec((str || '').trim());
   if (!m) return null;
   const t = +m[2] - 1;
   if (t < 0 || t >= TEMPLATES.length) return null;
@@ -172,6 +191,7 @@ const chosenOrder = () => {
 
 // The orders the student is currently working on.
 function activeOrders() {
+  if (state.activity === 'reverse') return [state.target];
   if (state.mode === 'both') return ORDERS;
   const o = chosenOrder();
   return o ? [o] : [];
@@ -191,7 +211,11 @@ function load(code) {
   if (!MODES[parsed.mode].accepts(problem)) parsed = { ...parsed, mode: 'any' }; // hand-edited link
   code = `${parsed.mode}-${parsed.t + 1}-${parsed.seed}`;
 
+  const mode = MODES[parsed.mode];
   state.mode = parsed.mode;
+  state.activity = mode.activity;
+  state.given = mode.given ? mode.given(parsed.seed) : null;
+  state.target = state.given && other(state.given);
   state.code = code;
   state.problem = problem;
   state.poly = regionPolygon(problem);
@@ -200,11 +224,21 @@ function load(code) {
   $('problem-code').textContent = code;
   $('problem-code').href = '#' + code;
   document.querySelectorAll('.mode-card').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.activity === state.activity));
+  document.querySelectorAll('.mode-cards').forEach((c) => (c.hidden = c.dataset.activity !== state.activity));
 
-  $('statement').innerHTML = `Let $R$ be ${problem.statement}. ${MODES[state.mode].task}`;
+  if (state.activity === 'reverse') {
+    const d = problem.orders[state.given];
+    $('statement').innerHTML =
+      `<span>Reverse the order of integration: rewrite this integral over a region $R$ as an integral in the order $${ORDER_INFO[state.target].label}$.</span>` +
+      `<span class="given">${tex(integralTex(d, state.given), true)}</span>`;
+  } else {
+    $('statement').innerHTML = `Let $R$ be ${problem.statement}. ${mode.task}`;
+  }
   renderMath($('statement'));
 
   state.plot = new RegionPlot($('plot'), problem, state.poly);
+  if (state.activity === 'reverse') state.plot.showPointLabels(false); // no corners are given
   renderLegend();
 
   // order radios: shown only when the student must choose the order.
@@ -220,12 +254,16 @@ function load(code) {
   $('feedback').innerHTML = '';
   $('answer').hidden = true;
   $('answer-btn').textContent = 'Show answer';
-  $('points-btn').hidden = problem.pointsGiven;
+  $('points-btn').hidden = state.activity === 'setup' && problem.pointsGiven;
   $('points-btn').textContent = 'Show intersection points';
-  $('strip-orient').hidden = !(choosesOrder(state.mode) || state.mode === 'both');
+  $('strip-orient').hidden = !(choosesOrder(state.mode) || state.mode === 'both' || state.activity === 'reverse');
   setRegionVisible(false);
-  setStripOrientRadio('v');
+  setStripOrientRadio(state.target === 'dxdy' ? 'h' : 'v');
   stopStrips();
+}
+
+function integralTex(d, o) {
+  return `\\int_{${d.a.tex}}^{${d.b.tex}}\\!\\int_{${d.lo.tex}}^{${d.hi.tex}} f(x,y)\\,${ORDER_INFO[o].label}`;
 }
 
 function curveName(c, html = true) {
@@ -303,10 +341,25 @@ function check() {
 
   const o = act[0];
   const res = runCheck(o);
-  const msgs = res.messages.slice();
+  let msgs = res.messages.slice();
+  if (state.activity === 'reverse' && res.status !== 'correct') {
+    const vals = Object.fromEntries(KEYS.map((k) => [k, builders[o].inputs[k].value]));
+    if (keptOriginalLimits(state.problem, state.given, vals)) {
+      msgs = [
+        {
+          kind: 'bad',
+          html:
+            `It looks like you kept the original limits and only changed $${ORDER_INFO[state.given].label}$ to $${ORDER_INFO[o].label}$. ` +
+            `Reversing the order means describing the same region with ${ORDER_INFO[o].strips} strips instead, ` +
+            `so the limits have to be worked out again from the region. Try sketching it first.`,
+        },
+      ];
+    }
+  }
   if (res.status === 'correct') {
     let extra = '';
     if (state.problem.orders[o].self) extra += ' ' + selfNote(o);
+    if (state.activity === 'reverse') extra += ' Both integrals describe the same region.';
     if (choosesOrder(state.mode)) {
       const p = state.problem;
       const ot = other(o);
@@ -388,7 +441,7 @@ function setStripOrientRadio(v) {
 
 function stripOrient() {
   if (!$('strip-orient').hidden) return document.querySelector('input[name=strip-orient]:checked').value;
-  return state.mode === 'dxdy' ? 'h' : 'v';
+  return activeOrders()[0] === 'dxdy' ? 'h' : 'v';
 }
 
 function setStripFromSlider() {
@@ -453,7 +506,12 @@ function showAnswer() {
     $('answer-btn').textContent = 'Show answer';
     return;
   }
-  const shown = state.mode === 'dydx' || state.mode === 'dxdy' ? [state.mode] : ORDERS;
+  const shown =
+    state.activity === 'reverse'
+      ? [state.target]
+      : state.mode === 'dydx' || state.mode === 'dxdy'
+        ? [state.mode]
+        : ORDERS;
   const rows = shown.map((o) => {
     const d = state.problem.orders[o];
     if (!d) {
@@ -464,10 +522,7 @@ function showAnswer() {
           : 'would require splitting $R$ into more than one integral.';
       return `<div class="answer-row"><span class="answer-label">${L(o)}</span><span>${text}</span></div>`;
     }
-    const integral = tex(
-      `\\int_{${d.a.tex}}^{${d.b.tex}}\\!\\int_{${d.lo.tex}}^{${d.hi.tex}} f(x,y)\\,${ORDER_INFO[o].label}`,
-      true
-    );
+    const integral = tex(integralTex(d, o), true);
     const note = d.self
       ? `<span class="answer-note">(works only because $${d.self}$ can be solved for $${ORDER_INFO[o].inner}$ on each side)</span>`
       : '';
@@ -487,6 +542,11 @@ function init() {
   });
   makeBuilders();
 
+  document.querySelectorAll('.tab').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (b.dataset.activity !== state.activity) load(newCode(DEFAULT_MODE[b.dataset.activity]));
+    })
+  );
   document.querySelectorAll('.mode-card').forEach((b) =>
     b.addEventListener('click', () => load(newCode(b.dataset.mode)))
   );

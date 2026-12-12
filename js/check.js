@@ -79,15 +79,10 @@ export function checkSetup(problem, order, inputs, regionBox) {
       msg('bad', `The outer limits must be constants: the ${FIELD_NAMES[k]} contains $${[...p.vars].join(', ')}$.`);
     }
   }
-  for (const k of ['lo', 'hi']) {
-    const p = parsed[k];
-    if (p.vars && p.vars.has(inner)) {
-      fields[k] = 'error';
-      msg(
-        'bad',
-        `The inner integral is with respect to $${inner}$, so its limits can depend on $${outer}$ but not on $${inner}$.`
-      );
-    }
+  const wrongVar = ['lo', 'hi'].filter((k) => parsed[k].vars && parsed[k].vars.has(inner));
+  for (const k of wrongVar) fields[k] = 'error';
+  if (wrongVar.length) {
+    msg('bad', `The inner integral is with respect to $${inner}$, so its limits can depend on $${outer}$ but not on $${inner}$.`);
   }
   if (Object.values(fields).includes('error')) {
     return { status: 'incomplete', fields, messages };
@@ -149,4 +144,21 @@ export function checkSetup(problem, order, inputs, regionBox) {
 
   const correct = ['a', 'b', 'lo', 'hi'].every((k) => fields[k] === 'ok');
   return { status: correct ? 'correct' : 'incorrect', fields, messages };
+}
+
+// Reverse-the-order activity: did the student keep the given integral's limits
+// (in the same places) and only swap dy dx for dx dy?
+export function keptOriginalLimits(problem, givenOrder, inputs) {
+  const d = problem.orders[givenOrder];
+  const { outer } = ORDER_INFO[givenOrder];
+  const p = Object.fromEntries(['a', 'b', 'lo', 'hi'].map((k) => [k, parseExpr(inputs[k])]));
+  if (Object.values(p).some((q) => !q.code)) return false;
+  const A = evalConst(d.a.s);
+  const B = evalConst(d.b.s);
+  if (!close(evalCode(p.a.code), A) || !close(evalCode(p.b.code), B)) return false;
+  const ts = [0.2, 0.45, 0.7].map((s) => A + (B - A) * s);
+  return ['lo', 'hi'].every((k) => {
+    const g = fn1(d[k].s, outer);
+    return ts.every((t) => close(evalCode(p[k].code, { [outer]: t }), g(t)));
+  });
 }

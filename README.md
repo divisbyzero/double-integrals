@@ -28,6 +28,13 @@ A note explains that it works only because the curve can be solved for $x$ on ea
 - **Show a limit** lets students click the one limit they want to see.
 - **Show intersection points** and **Show answer** are also available as hints.
 
+**Activity 2: Reverse the order.** Students see an iterated integral and rewrite it in the other order.
+The region isn't described, and its graph is hidden until they ask for it.
+Three buttons: *Start with $dy\,dx$*, *Start with $dx\,dy$*, and *Random*.
+Only regions where both orders are single, natural integrals are used.
+The hints and the checking work as in Activity 1.
+One extra message catches the most common mistake: keeping the original limits and only swapping $dy\,dx$ for $dx\,dy$.
+
 Each problem has a code such as `dydx-3-4821` (mode, template number, seed), which appears in the URL.
 A link like `…/index.html#dydx-3-4821` always opens the same problem in the same mode, so you can assign or discuss specific problems.
 
