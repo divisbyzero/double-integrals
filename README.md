@@ -25,7 +25,7 @@ A note explains that it works only because the curve can be solved for $x$ on ea
 - If the chosen order would need $R$ split into several integrals, or would need a curve solved with no nice formula, students are told why and asked to try the other order.
 - The graph of $R$ is hidden at first, so students sketch the region themselves.
   The graph's own toolbar (above it) has **Show region**, **Show strips** and **Show intersection points**.
-  The last two are disabled until the region is shown.
+  The last two are disabled until the region is shown, and **Show strips** also until an order is chosen.
 - **Show strips** sweeps a vertical or horizontal strip across $R$. The colored dots show which boundary curve the strip enters and leaves through.
 - **Show a limit** lets students click the one limit they want to see. It and **Check** are disabled until an order is chosen.
 - **Show answer** is set apart with an amber outline as a last resort.

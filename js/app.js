@@ -436,9 +436,9 @@ function setRegionVisible(on) {
 // Gray out (and disable) buttons that don't apply right now.
 function updateButtons() {
   const graph = regionVisible();
-  $('strip-btn').disabled = !graph;
-  $('points-btn').disabled = !graph;
   const noOrder = activeOrders().length === 0;
+  $('strip-btn').disabled = !graph || noOrder;
+  $('points-btn').disabled = !graph;
   $('check-btn').disabled = noOrder;
   $('reveal-btn').disabled = noOrder;
 }
