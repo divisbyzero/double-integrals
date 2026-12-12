@@ -76,13 +76,51 @@ const yc = (s, tex) => ({ kind: 'y', s, tex });
 const xc = (s, tex) => ({ kind: 'x', s, tex });
 const pt = (x, y, label) => ({ x, y, label: label || `(${um(x)}, ${um(y)})` });
 
-const problem = ({ statement, curves, points, pointsGiven = false, dydx = null, dxdy = null }) => ({
+// why: for an order that is null, why it is unavailable. Default {kind:'split'}.
+// {kind:'inverse', tex:'y = x^3 + x'} means the curve can't be solved for the other variable.
+const problem = ({ statement, curves, points, pointsGiven = false, dydx = null, dxdy = null, why = {} }) => ({
   statement,
   curves,
   points,
   pointsGiven,
   orders: { dydx, dxdy },
+  why,
 });
+
+const inverse = (tex) => ({ kind: 'inverse', tex });
+
+// ---------- transposing a problem (swap the roles of x and y) ----------
+
+// swap the variables x and y in a math.js or LaTeX string, leaving \commands alone
+const swapXY = (str) =>
+  str.replace(/\\[A-Za-z]+|[A-Za-z]+/g, (w) => (w === 'x' ? 'y' : w === 'y' ? 'x' : w));
+const swapLimit = (l) => {
+  const out = { s: swapXY(l.s), tex: swapXY(l.tex) };
+  if (l.text) out.text = swapXY(l.text);
+  return out;
+};
+const swapDesc = (d) => d && { a: d.a, b: d.b, lo: swapLimit(d.lo), hi: swapLimit(d.hi) };
+const swapWhy = (w) => w && (w.kind === 'inverse' ? inverse(swapXY(w.tex)) : w);
+
+export function transposeProblem(p) {
+  return {
+    statement: swapXY(p.statement),
+    curves: p.curves.map((c) =>
+      c.kind === 'seg'
+        ? { kind: 'seg', p: [c.p[1], c.p[0]], q: [c.q[1], c.q[0]] }
+        : c.kind === 'circle'
+          ? c
+          : { kind: c.kind === 'y' ? 'x' : 'y', s: swapXY(c.s), tex: swapXY(c.tex) }
+    ),
+    points: p.points.map((q) => {
+      const [A, B] = q.label.slice(1, -1).split(', ');
+      return { x: q.y, y: q.x, label: `(${B}, ${A})` };
+    }),
+    pointsGiven: p.pointsGiven,
+    orders: { dydx: swapDesc(p.orders.dxdy), dxdy: swapDesc(p.orders.dydx) },
+    why: { dydx: swapWhy(p.why.dxdy), dxdy: swapWhy(p.why.dydx) },
+  };
+}
 
 // ---------- polygons (triangles, quadrilaterals) ----------
 
@@ -157,11 +195,12 @@ export const TEMPLATES = [
   {
     id: 'parabola-line',
     name: 'Parabola and line',
-    generate(r) {
-      const v = r.pick(['general', 'general', 'origin', 'cap', 'cup']);
+    generate(r, forced) {
+      const v = forced || r.pick(['general', 'general', 'origin', 'cap', 'cup']);
       if (v === 'general') {
         const r1 = r.int(-3, -1);
-        const r2 = r.int(1, 3);
+        let r2 = r.int(1, 3);
+        if (r2 === -r1) r2 = r2 === 3 ? 2 : r2 + 1; // r1 = -r2 would make the line horizontal (then both orders work)
         const line = lin(q(r1 + r2), q(-r1 * r2), 'x');
         return problem({
           statement: `the region bounded by $y = x^2$ and $y = ${line.tex}$`,
@@ -217,7 +256,8 @@ export const TEMPLATES = [
       const v = r.pick(['general', 'general', 'origin', 'cap']);
       if (v === 'general') {
         const r1 = r.int(-3, -1);
-        const r2 = r.int(1, 3);
+        let r2 = r.int(1, 3);
+        if (r2 === -r1) r2 = r2 === 3 ? 2 : r2 + 1; // r1 = -r2 would make the line horizontal (then both orders work)
         const line = lin(q(r1 + r2), q(-r1 * r2), 'y');
         return problem({
           statement: `the region bounded by $x = y^2$ and $x = ${line.tex}$`,
@@ -293,8 +333,8 @@ export const TEMPLATES = [
   {
     id: 'two-parabolas',
     name: 'Two parabolas',
-    generate(r) {
-      const v = r.pick(['pair', 'lens']);
+    generate(r, forced) {
+      const v = forced || r.pick(['pair', 'lens']);
       if (v === 'pair') {
         const a = r.int(1, 3);
         const fx = a === 1 ? 'x^2' : `\\frac{x^2}{${a}}`;
@@ -382,8 +422,19 @@ export const TEMPLATES = [
   {
     id: 'exp-log',
     name: 'Exponential and log',
-    generate(r) {
-      const v = r.pick(['exp-top', 'log-under', 'exp-under', 'log-left']);
+    generate(r, forced) {
+      const v = forced || r.pick(['exp-top', 'log-under', 'exp-under', 'log-left', 'exp-pair']);
+      if (v === 'exp-pair') {
+        const n = r.int(1, 2);
+        const en = n === 1 ? 'e' : 'e²';
+        const enm = n === 1 ? '1/e' : 'e⁻²';
+        return problem({
+          statement: `the region bounded by $y = e^x$, $y = e^{-x}$, and $x = ${n}$`,
+          curves: [yc('exp(x)', 'y = e^x'), yc('exp(-x)', 'y = e^{-x}'), xc(String(n), `x = ${n}`)],
+          points: [pt(0, 1), pt(n, Math.exp(n), `(${n}, ${en})`), pt(n, Math.exp(-n), `(${n}, ${enm})`)],
+          dydx: { a: N(0), b: N(n), lo: L('exp(-x)', 'e^{-x}'), hi: L('exp(x)', 'e^x') },
+        });
+      }
       if (v === 'exp-top') {
         const n = r.int(2, 6);
         return problem({
@@ -428,8 +479,44 @@ export const TEMPLATES = [
   {
     id: 'trig',
     name: 'Trig curves',
-    generate(r) {
-      const v = r.pick(['sin-arch', 'cos-quarter', 'sin-top', 'tan-top']);
+    generate(r, forced) {
+      const v = forced || r.pick(['sin-arch', 'cos-quarter', 'sin-top', 'tan-top', 'sin-cos-lens', 'shifted', 'sin-cos-axis']);
+      const r22 = '√2/2';
+      if (v === 'sin-cos-lens') {
+        return problem({
+          statement: 'the region enclosed by $y = \\sin x$ and $y = \\cos x$ for $\\frac{\\pi}{4} \\le x \\le \\frac{5\\pi}{4}$',
+          curves: [yc('sin(x)', 'y = \\sin x'), yc('cos(x)', 'y = \\cos x')],
+          points: [pt(Math.PI / 4, Math.SQRT1_2, `(π/4, ${r22})`), pt((5 * Math.PI) / 4, -Math.SQRT1_2, `(5π/4, −${r22})`)],
+          dydx: {
+            a: L('pi/4', '\\frac{\\pi}{4}'),
+            b: L('5*pi/4', '\\frac{5\\pi}{4}'),
+            lo: L('cos(x)', '\\cos x'),
+            hi: L('sin(x)', '\\sin x'),
+          },
+        });
+      }
+      if (v === 'sin-cos-axis') {
+        return problem({
+          statement: 'the region bounded by $y = \\sin x$, $y = \\cos x$, and the $y$-axis',
+          curves: [yc('sin(x)', 'y = \\sin x'), yc('cos(x)', 'y = \\cos x'), xc('0', 'x = 0')],
+          points: [pt(0, 0), pt(0, 1), pt(Math.PI / 4, Math.SQRT1_2, `(π/4, ${r22})`)],
+          dydx: { a: N(0), b: L('pi/4', '\\frac{\\pi}{4}'), lo: L('sin(x)', '\\sin x'), hi: L('cos(x)', '\\cos x') },
+        });
+      }
+      if (v === 'shifted') {
+        // y = k + sin x or y = 2 + cos x over [0, π]: horizontal strips change boundaries partway up
+        const useSin = r.next() < 0.5;
+        const k = useSin ? r.int(1, 2) : 2;
+        const fn = useSin ? 'sin' : 'cos';
+        const f = L(`${k} + ${fn}(x)`, `${k} + \\${fn} x`);
+        const top = useSin ? [k, k] : [k + 1, k - 1];
+        return problem({
+          statement: `the region between $y = ${f.tex}$ and the $x$-axis, for $0 \\le x \\le \\pi$`,
+          curves: [yc(f.s, `y = ${f.tex}`), yc('0', 'y = 0'), xc('0', 'x = 0'), xc('pi', 'x = \\pi')],
+          points: [pt(0, 0), pt(Math.PI, 0, '(π, 0)'), pt(0, top[0]), pt(Math.PI, top[1], `(π, ${top[1]})`)],
+          dydx: { a: N(0), b: L('pi', '\\pi'), lo: N(0), hi: f },
+        });
+      }
       if (v === 'sin-arch') {
         return problem({
           statement: 'the region under $y = \\sin x$ and above the $x$-axis, for $0 \\le x \\le \\pi$',
@@ -470,8 +557,50 @@ export const TEMPLATES = [
   {
     id: 'cubic',
     name: 'Cubic curve',
-    generate(r) {
-      const v = r.pick(['line', 'top', 'under']);
+    generate(r, forced) {
+      const v = forced || r.pick(['line', 'top', 'under', 'hump', 'monotone', 'cubic-line']);
+      if (v === 'hump') {
+        // the hump of a cubic between two roots: horizontal strips would need the cubic solved for x
+        const a = r.int(2, 3);
+        const A = a * a;
+        const left = r.next() < 0.5;
+        const f = left ? L(`x^3 - ${A}*x`, `x^3 - ${A}x`) : L(`${A}*x - x^3`, `${A}x - x^3`);
+        return problem({
+          statement: `the region enclosed by $y = ${f.tex}$ and the $x$-axis, for ${left ? `$-${a} \\le x \\le 0$` : `$0 \\le x \\le ${a}$`}`,
+          curves: [yc(f.s, `y = ${f.tex}`), yc('0', 'y = 0')],
+          points: left ? [pt(-a, 0), pt(0, 0)] : [pt(0, 0), pt(a, 0)],
+          dydx: { a: N(left ? -a : 0), b: N(left ? 0 : a), lo: N(0), hi: f },
+          why: { dxdy: inverse(`y = ${f.tex}`) },
+        });
+      }
+      if (v === 'monotone') {
+        // increasing, but x^3 + kx = y has no nice solution for x
+        const k = r.int(1, 2);
+        const c = r.int(1, 2);
+        const f = L(`x^3 + ${k}*x`, `x^3 + ${k === 1 ? '' : k}x`);
+        const top = c ** 3 + k * c;
+        return problem({
+          statement: `the region bounded by $y = ${f.tex}$, the $x$-axis, and $x = ${c}$`,
+          curves: [yc(f.s, `y = ${f.tex}`), yc('0', 'y = 0'), xc(String(c), `x = ${c}`)],
+          points: [pt(0, 0), pt(c, 0), pt(c, top)],
+          dydx: { a: N(0), b: N(c), lo: N(0), hi: f },
+          why: { dxdy: inverse(`y = ${f.tex}`) },
+        });
+      }
+      if (v === 'cubic-line') {
+        // y = x^3 - kx and y = mx meet at x = 0 and x = 2 when k + m = 4
+        const k = r.int(1, 3);
+        const m = 4 - k;
+        const f = L(`x^3 - ${k}*x`, `x^3 - ${k === 1 ? '' : k}x`);
+        const line = lin(q(m), q(0), 'x');
+        return problem({
+          statement: `the region bounded by $y = ${f.tex}$ and $y = ${line.tex}$, for $x \\ge 0$`,
+          curves: [yc(f.s, `y = ${f.tex}`), yc(line.s, `y = ${line.tex}`)],
+          points: [pt(0, 0), pt(2, 2 * m)],
+          dydx: { a: N(0), b: N(2), lo: f, hi: line },
+          why: { dxdy: inverse(`y = ${f.tex}`) },
+        });
+      }
       if (v === 'line') {
         const a = r.int(1, 2);
         const f = a === 1 ? 'x^3' : `\\frac{x^3}{${a * a}}`;
@@ -551,6 +680,28 @@ export const TEMPLATES = [
         const V = [[x1, y1lo], [x2, y2lo], [x2, y2hi], [x1, y1hi]];
         return polygonProblem(v === 'vertical' ? V : transpose(V), 'quadrilateral');
       });
+    },
+  },
+
+  {
+    id: 'one-order',
+    name: 'Mixed: only one order works',
+    generate(r) {
+      const [id, variant] = r.pick([
+        ['parabola-line', 'general'],
+        ['two-parabolas', 'lens'],
+        ['exp-log', 'log-left'],
+        ['exp-log', 'exp-pair'],
+        ['cubic', 'hump'],
+        ['cubic', 'monotone'],
+        ['cubic', 'cubic-line'],
+        ['trig', 'sin-cos-lens'],
+        ['trig', 'shifted'],
+        ['trig', 'sin-cos-axis'],
+      ]);
+      const p = TEMPLATES.find((T) => T.id === id).generate(r, variant);
+      // half the time, turn it sideways so that only dx dy works
+      return r.next() < 0.5 ? transposeProblem(p) : p;
     },
   },
 ];

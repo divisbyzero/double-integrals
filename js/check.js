@@ -19,6 +19,22 @@ const FIELD_NAMES = {
   hi: 'upper limit of the inner integral',
 };
 
+// Why the given order can't be done as a single integral (HTML with $…$ math).
+export function whyUnavailable(problem, order) {
+  const { label, strips, inner } = ORDER_INFO[order];
+  const why = problem.why && problem.why[order];
+  if (why && why.kind === 'inverse') {
+    return (
+      `In the $${label}$ order you would need to solve $${why.tex}$ for $${inner}$, ` +
+      `and there is no nice formula for that.`
+    );
+  }
+  return (
+    `In the $${label}$ order, the ${strips} strips don’t all start and end on the same two curves, ` +
+    `so $R$ would have to be split into more than one integral.`
+  );
+}
+
 // inputs: {a, b, lo, hi} strings. regionBox: bbox of the region (for hints).
 // Returns {status: 'correct'|'incorrect'|'split'|'incomplete',
 //          fields: {a,b,lo,hi: 'ok'|'bad'|'error'|undefined}, messages: [{kind, html}]}
@@ -31,11 +47,11 @@ export function checkSetup(problem, order, inputs, regionBox) {
 
   if (!truth) {
     const other = order === 'dydx' ? 'dxdy' : 'dydx';
+    const isInverse = problem.why && problem.why[order] && problem.why[order].kind === 'inverse';
     msg(
       'warn',
-      `In the $${ORDER_INFO[order].label}$ order, the ${ORDER_INFO[order].strips} strips don’t all start and end on the same two curves, ` +
-        `so $R$ would have to be split into more than one integral. Try the $${ORDER_INFO[other].label}$ order instead. ` +
-        `(Click <b>Show strips</b> to see why.)`
+      `${whyUnavailable(problem, order)} Try the $${ORDER_INFO[other].label}$ order instead.` +
+        (isInverse ? '' : ' (Click <b>Show strips</b> to see why.)')
     );
     return { status: 'split', fields, messages };
   }

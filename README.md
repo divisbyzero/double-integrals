@@ -5,6 +5,7 @@ integral $\iint_R f(x,y)\,dA$ over a nonrectangular region $R$.
 
 **Activity 1: Set up the integral.** Students see a region (given by its boundary curves or by its vertices),
 choose an order of integration ($dy\,dx$ or $dx\,dy$), and enter the four limits.
+
 - Answers are checked numerically, so any equivalent form is accepted (`sqrt(y)`, `y^(1/2)`, …).
 - Feedback points out specific mistakes: limits upside down, outer limits that aren't constants, inner limits that use the wrong variable, outer limits that give the wrong variable's range, an expression undefined inside $R$.
 - If the chosen order would need $R$ split into several integrals, students are told to try the other order.
@@ -25,7 +26,7 @@ It is a static site with no build step. KaTeX and math.js are included in `vendo
 ## Files
 
 | File | Purpose |
-|---|---|
+| --- | --- |
 | `js/templates.js` | The bank of region templates (edit this to add problems) |
 | `js/check.js` | Checks a student's answer and writes the feedback |
 | `js/region.js` | Geometry: region outline, strips, nearest boundary curve |
@@ -50,6 +51,11 @@ problem({
   dxdy: { a: N(0), b: N(2), lo: L('y^2', 'y^2'), hi: N(4) },
 })
 ```
+
+An order set to `null` is treated as needing a split.
+If the order fails because a curve can't be solved for the other variable, say so with `why: { dxdy: inverse('y = x^3 + x') }`.
+The feedback will then explain that instead.
+`transposeProblem(p)` swaps the roles of x and y, so any template can also be used sideways.
 
 Each limit is `L(mathjs_expression, latex)`. Use `log` for the natural log and `exp(x)` for $e^x$ in math.js expressions.
 For polygons, `polygonProblem(vertices, 'triangle')` works out both orders automatically.

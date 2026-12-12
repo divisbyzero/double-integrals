@@ -4,7 +4,7 @@ import { makeRng } from './rng.js';
 import { parseExpr, plainText } from './mathenv.js';
 import { regionPolygon } from './region.js';
 import { RegionPlot, COLORS } from './plot.js';
-import { checkSetup, ORDER_INFO } from './check.js';
+import { checkSetup, ORDER_INFO, whyUnavailable } from './check.js';
 
 const $ = (id) => document.getElementById(id);
 const katex = globalThis.katex;
@@ -162,7 +162,7 @@ function check() {
     const other = o === 'dydx' ? 'dxdy' : 'dydx';
     let extra;
     if (!state.problem.orders[other]) {
-      extra = `In the $${ORDER_INFO[other].label}$ order, $R$ would have to be split into more than one integral, so $${ORDER_INFO[o].label}$ is the better choice here.`;
+      extra = `${whyUnavailable(state.problem, other)} So $${ORDER_INFO[o].label}$ is the right choice here.`;
     } else if (state.solved[other]) {
       extra = 'You’ve now set it up in both orders. Try a new problem!';
     } else {
@@ -287,7 +287,14 @@ function showAnswer() {
   const rows = ['dydx', 'dxdy'].map((o) => {
     const d = state.problem.orders[o];
     const label = `$${ORDER_INFO[o].label}$`;
-    if (!d) return `<div class="answer-row"><span class="answer-label">${label}</span><span>would require splitting $R$ into more than one integral.</span></div>`;
+    if (!d) {
+      const why = state.problem.why && state.problem.why[o];
+      const text =
+        why && why.kind === 'inverse'
+          ? `not practical: you would need to solve $${why.tex}$ for $${ORDER_INFO[o].inner}$.`
+          : 'would require splitting $R$ into more than one integral.';
+      return `<div class="answer-row"><span class="answer-label">${label}</span><span>${text}</span></div>`;
+    }
     const integral = tex(
       `\\int_{${d.a.tex}}^{${d.b.tex}}\\!\\int_{${d.lo.tex}}^{${d.hi.tex}} f(x,y)\\,${ORDER_INFO[o].label}`,
       true
