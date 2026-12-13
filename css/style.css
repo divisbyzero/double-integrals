@@ -228,6 +228,8 @@ math-field.lim::part(content) { padding: 0; }
 /* "Show answer": a last resort, set apart and outlined in amber (not grayed out) */
 .btn.last-resort { margin-left: auto; color: #92400e; border-color: #f59e0b; background: #fffbeb; }
 .btn.last-resort:hover { background: #fef3c7; }
+.btn.last-resort.confirming { color: #fff; background: #d97706; border-color: #d97706; }
+.btn.last-resort.confirming:hover { background: #b45309; }
 
 .feedback .msg {
   padding: 0.55rem 0.8rem; border-radius: 8px; margin-bottom: 0.45rem; border-left: 4px solid;

@@ -47,6 +47,8 @@ const state = {
   strips: false,
   anim: null,
   picking: false,
+  answerSeen: false, // already shown once for this problem: don't ask again
+  answerAsked: false, // Show answer clicked once; waiting for the second click
 };
 
 // ---------- modes ----------
@@ -256,6 +258,8 @@ function load(code) {
   endPick();
   $('feedback').innerHTML = '';
   $('answer').hidden = true;
+  cancelAnswerConfirm();
+  state.answerSeen = false;
   $('answer-btn').textContent = 'Show answer';
   $('points-btn').hidden = state.activity === 'setup' && problem.pointsGiven;
   $('points-btn').textContent = 'Show intersection points';
@@ -514,6 +518,36 @@ function stopStrips() {
 
 // ---------- answer ----------
 
+// The first click on Show answer suggests a smaller hint; a second click shows it.
+// Skipped once the student has it right (they're just comparing).
+function smallerHints() {
+  const hints = [];
+  if (!$('reveal-btn').disabled) hints.push('<b>Show a limit</b> to see just one of the limits');
+  if (!regionVisible()) hints.push('<b>Show region</b> to check your sketch');
+  else if (!$('strip-btn').disabled && !state.strips) hints.push('<b>Show strips</b> to see how the strips enter and leave $R$');
+  return hints;
+}
+
+function askBeforeAnswer() {
+  state.answerAsked = true;
+  const btn = $('answer-btn');
+  btn.textContent = 'Yes, show the answer';
+  btn.classList.add('confirming');
+  const hints = smallerHints();
+  const lead = hints.length
+    ? `Before you look at the whole answer, try a smaller hint: ${hints.join(', or ')}.`
+    : 'Are you sure you want to see the whole answer?';
+  showMessages([{ kind: 'info nudge', html: `${lead} Still stuck? Click <b>Yes, show the answer</b>.` }]);
+}
+
+function cancelAnswerConfirm() {
+  if (!state.answerAsked) return;
+  state.answerAsked = false;
+  $('answer-btn').textContent = 'Show answer';
+  $('answer-btn').classList.remove('confirming');
+  document.querySelectorAll('#feedback .nudge').forEach((m) => m.remove());
+}
+
 function showAnswer() {
   const box = $('answer');
   if (!box.hidden) {
@@ -521,6 +555,14 @@ function showAnswer() {
     $('answer-btn').textContent = 'Show answer';
     return;
   }
+  const act = activeOrders();
+  const solved = act.length > 0 && act.every((o) => state.solved[o]);
+  if (!state.answerAsked && !solved && !state.answerSeen) {
+    askBeforeAnswer();
+    return;
+  }
+  cancelAnswerConfirm();
+  state.answerSeen = true;
   const shown =
     state.activity === 'reverse'
       ? [state.target]
@@ -590,6 +632,12 @@ function init() {
     $('points-btn').textContent = on ? 'Hide intersection points' : 'Show intersection points';
   });
   $('answer-btn').addEventListener('click', showAnswer);
+  // Doing anything else (a hint, a check, typing) withdraws the "are you sure?".
+  const withdraw = (e) => {
+    if (state.answerAsked && !e.target.closest('#answer-btn')) cancelAnswerConfirm();
+  };
+  document.addEventListener('click', withdraw, true);
+  $('builders').addEventListener('input', withdraw);
   $('reveal-btn').addEventListener('click', () => (state.picking ? endPick() : startPick()));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') endPick();

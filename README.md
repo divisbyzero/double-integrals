@@ -30,6 +30,9 @@ A note explains that it works only because the curve can be solved for $x$ on ea
   A **Show region** button in the middle of the hidden graph reveals it; it stays shown until the next problem.
   The graph's toolbar has **Show strips** and **Show intersection points**, disabled until the region is shown,
   and **Show strips** also until an order is chosen.
+- The first click on **Show answer** suggests a smaller hint instead (**Show a limit**, **Show region** or **Show strips**,
+  whichever is available). Clicking it again (now **Yes, show the answer**) shows the answer. Doing anything else withdraws the question,
+  and it is skipped once the problem is solved or the answer has been seen.
 - Limits are typed as plain text (`sqrt(4 - x^2)`). A **Math keyboard** switch above the limit boxes turns them into
   typeset math fields ([MathLive](https://mathlive.io)) with an on-screen keyboard of the keys needed for limits,
   including **Next** (next box) and **Check**. The keyboard opens when a box is focused, and the setting is remembered in the browser.

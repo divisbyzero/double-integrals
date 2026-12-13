@@ -126,6 +126,7 @@ const KEYBOARD = {
       { latex: '#@^{#?}', class: 'small' },
       { latex: '\\sqrt{#0}', class: 'small' },
       { latex: '\\sqrt[3]{#0}', class: 'small' },
+      { latex: 'e^{#0}', class: 'small' },
     ],
     [
       { latex: '\\pi' },
@@ -134,9 +135,10 @@ const KEYBOARD = {
       '4', '5', '6',
       { latex: '\\cdot', label: '×' },
       '[separator-5]',
-      { latex: 'e^{#0}', class: 'small' },
       { latex: '\\ln\\left(#0\\right)', label: 'ln', class: 'small' },
-      { latex: '\\arcsin\\left(#0\\right)', label: 'arcsin', class: 'small' },
+      { latex: '\\sin\\left(#0\\right)', label: 'sin', class: 'small' },
+      { latex: '\\cos\\left(#0\\right)', label: 'cos', class: 'small' },
+      { latex: '\\tan\\left(#0\\right)', label: 'tan', class: 'small' },
     ],
     [
       '[(]',
@@ -145,19 +147,21 @@ const KEYBOARD = {
       '1', '2', '3',
       '-',
       '[separator-5]',
-      { latex: '\\sin\\left(#0\\right)', label: 'sin', class: 'small' },
-      { latex: '\\cos\\left(#0\\right)', label: 'cos', class: 'small' },
-      { latex: '\\tan\\left(#0\\right)', label: 'tan', class: 'small' },
+      { latex: '\\arcsin\\left(#0\\right)', label: 'arcsin', class: 'small' },
+      { latex: '\\arccos\\left(#0\\right)', label: 'arccos', class: 'small' },
+      { latex: '\\arctan\\left(#0\\right)', label: 'arctan', class: 'small' },
+      '[separator]',
     ],
     [
       '[left]',
       '[right]',
       '[separator-5]',
       '0', '.', '+',
+      '[separator]',
       '[separator-5]',
       { label: '⌫', command: ['performWithFeedback', 'deleteBackward'], class: 'action' },
-      { label: 'Next', command: ['performWithFeedback', 'moveToNextPlaceholder'], class: 'action' },
-      { label: 'Check', command: ['performWithFeedback', 'commit'], class: 'action primary' },
+      { label: 'Next', command: ['performWithFeedback', 'moveToNextPlaceholder'], class: 'action', width: 1.5 },
+      { label: 'Check', command: ['performWithFeedback', 'commit'], class: 'action primary', width: 1.5 },
     ],
   ],
 };
@@ -170,9 +174,10 @@ async function loadLib() {
   MathfieldElement.soundsDirectory = null;
   // On phones, drop the gaps between key groups so every key fits.
   const narrow = window.innerWidth < 600;
-  const compact = (k) => (k.label === 'Next' || k.label === 'Check' ? { ...k, width: 1.5 } : k);
+  const shrink = (k) =>
+    k.label && k.label.startsWith('arc') ? { ...k, label: `<span style="font-size:0.72em">${k.label}</span>` } : k;
   const layout = narrow
-    ? { ...KEYBOARD, rows: KEYBOARD.rows.map((r) => r.filter((k) => k !== '[separator-5]').map(compact)) }
+    ? { ...KEYBOARD, rows: KEYBOARD.rows.map((r) => r.filter((k) => k !== '[separator-5]').map(shrink)) }
     : KEYBOARD;
   window.mathVirtualKeyboard.layouts = [layout, 'alphabetic'];
   document.body.setAttribute('theme', 'light'); // the page has no dark mode, so neither does the keyboard
