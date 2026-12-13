@@ -13,13 +13,13 @@ Five buttons generate a new problem:
 | --- | --- | --- |
 | Practice $dy\,dx$ | can be done $dy\,dx$ | sets it up $dy\,dx$ |
 | Practice $dx\,dy$ | can be done $dx\,dy$ | sets it up $dx\,dy$ |
-| Both orders | can be done either way | sets up both integrals |
-| Only one order works | works in exactly one order | decides which order, then sets it up |
-| Random | can be any type of region | decides which order to use, then sets it up |
+| Set up in both orders | can be done either way | sets up both integrals |
+| Find the order that works | works in exactly one order | decides which order, then sets it up |
+| Random region | can be any type of region | decides which order to use, then sets it up |
 
 The first four modes never ask for an order whose strips start and end on the same curve.
 An example is $dx\,dy$ for $y = x^2$ and $y = 4$, with $x$ from $-\sqrt{y}$ to $\sqrt{y}$.
-In "Random", such an answer is accepted.
+In "Random region", such an answer is accepted.
 A note explains that it works only because the curve can be solved for $x$ on each side.
 (Circles are not treated this way: $x^2 + y^2 = r^2$ is symmetric in $x$ and $y$.)
 
@@ -37,7 +37,7 @@ A note explains that it works only because the curve can be solved for $x$ on ea
 
 **Activity 2: Reverse the order.** Students see an iterated integral and rewrite it in the other order.
 The region isn't described, and its graph is hidden until they ask for it.
-Three buttons: *Start with $dy\,dx$*, *Start with $dx\,dy$*, and *Random*.
+Three buttons: *Change $dy\,dx$ to $dx\,dy$*, *Change $dx\,dy$ to $dy\,dx$*, and *Random*.
 Only regions where both orders are single, natural integrals are used.
 The hints and the checking work as in Activity 1.
 One extra message catches the most common mistake: keeping the original limits and only swapping $dy\,dx$ for $dx\,dy$.
