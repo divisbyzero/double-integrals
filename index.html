@@ -62,31 +62,6 @@
   </nav>
 
   <main class="layout">
-    <section class="panel plot-panel">
-      <div class="graph-toolbar" role="toolbar" aria-label="Graph">
-        <span class="graph-label">Graph</span>
-        <button id="strip-btn" class="btn small">Show strips</button>
-        <button id="points-btn" class="btn small">Show intersection points</button>
-      </div>
-      <div id="region-placeholder" class="region-placeholder">
-        <p>Sketch the region of integration yourself first.</p>
-        <p class="placeholder-sub">Then check your sketch.</p>
-        <button id="region-btn" class="btn primary">Show region</button>
-      </div>
-      <div id="region-view" hidden>
-      <svg id="plot" role="img" aria-label="Graph of the region R"></svg>
-      <div id="legend" class="legend"></div>
-      <div id="strip-controls" class="strip-controls" hidden>
-        <div id="strip-orient" class="strip-orient" hidden>
-          <label><input type="radio" name="strip-orient" value="v" checked> vertical strips</label>
-          <label><input type="radio" name="strip-orient" value="h"> horizontal strips</label>
-        </div>
-        <input type="range" id="strip-slider" min="0" max="1000" value="0" aria-label="Move the strip">
-        <p id="strip-caption" class="strip-caption"></p>
-      </div>
-      </div>
-    </section>
-
     <section class="panel work-panel">
       <p id="problem-kind" class="problem-kind"></p>
       <p id="statement" class="statement"></p>
@@ -129,6 +104,31 @@
         <p>Prefer to see the math as you type? Turn on <b>Math keyboard</b> above the limit boxes.</p>
       </details>
     </section>
+    <section class="panel plot-panel">
+      <div class="graph-toolbar" role="toolbar" aria-label="Graph">
+        <span class="graph-label">Graph</span>
+        <button id="strip-btn" class="btn small">Show strips</button>
+        <button id="points-btn" class="btn small">Show intersection points</button>
+      </div>
+      <div id="region-placeholder" class="region-placeholder">
+        <p>Sketch the region of integration yourself first.</p>
+        <p class="placeholder-sub">Then check your sketch.</p>
+        <button id="region-btn" class="btn primary">Show region</button>
+      </div>
+      <div id="region-view" hidden>
+      <svg id="plot" role="img" aria-label="Graph of the region R"></svg>
+      <div id="legend" class="legend"></div>
+      <div id="strip-controls" class="strip-controls" hidden>
+        <div id="strip-orient" class="strip-orient" hidden>
+          <label><input type="radio" name="strip-orient" value="v" checked> vertical strips</label>
+          <label><input type="radio" name="strip-orient" value="h"> horizontal strips</label>
+        </div>
+        <input type="range" id="strip-slider" min="0" max="1000" value="0" aria-label="Move the strip">
+        <p id="strip-caption" class="strip-caption"></p>
+      </div>
+      </div>
+    </section>
+
   </main>
 
   <footer class="site-footer">

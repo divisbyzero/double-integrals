@@ -71,7 +71,7 @@ body {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(320px, 1fr) minmax(360px, 1fr);
+  grid-template-columns: minmax(360px, 1fr) minmax(320px, 1fr);
   gap: 1.2rem;
   padding: 1rem 1.5rem;
   max-width: 1200px;
