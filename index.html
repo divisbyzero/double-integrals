@@ -97,6 +97,13 @@
         <label><input type="radio" name="order" value="dxdy"> <span class="tex" data-tex="dx\,dy"></span></label>
       </fieldset>
 
+      <div class="entry-bar">
+        <label class="switch" title="Type limits as typeset math, with an on-screen keyboard">
+          <input type="checkbox" id="mathkb-toggle">
+          <span class="switch-track" aria-hidden="true"></span>
+          Math keyboard
+        </label>
+      </div>
       <div id="builders"></div>
       <p id="pick-prompt" class="pick-prompt" hidden>Click the limit you want to see.</p>
 
@@ -119,6 +126,7 @@
           <tr><td><code>cbrt(y)</code></td><td class="tex" data-tex="\sqrt[3]{y}"></td><td><code>y^(1/3)</code></td><td class="tex" data-tex="y^{1/3}"></td></tr>
         </table>
         <p>Any equivalent form is accepted. Press <kbd>Enter</kbd> in any box to check.</p>
+        <p>Prefer to see the math as you type? Turn on <b>Math keyboard</b> above the limit boxes.</p>
       </details>
     </section>
   </main>

@@ -30,6 +30,10 @@ A note explains that it works only because the curve can be solved for $x$ on ea
   A **Show region** button in the middle of the hidden graph reveals it; it stays shown until the next problem.
   The graph's toolbar has **Show strips** and **Show intersection points**, disabled until the region is shown,
   and **Show strips** also until an order is chosen.
+- Limits are typed as plain text (`sqrt(4 - x^2)`). A **Math keyboard** switch above the limit boxes turns them into
+  typeset math fields ([MathLive](https://mathlive.io)) with an on-screen keyboard of the keys needed for limits,
+  including **Next** (next box) and **Check**. The keyboard opens when a box is focused, and the setting is remembered in the browser.
+  MathLive (about 1 MB) loads only when the switch is first turned on.
 - **Show strips** sweeps a strip across $R$: vertical for $dy\,dx$, horizontal for $dx\,dy$. Only when setting up
   both orders, or reversing the order, can students switch between vertical and horizontal strips. The colored dots show which boundary curve the strip enters and leaves through.
 - **Show a limit** lets students click the one limit they want to see. It and **Check** are disabled until an order is chosen.
@@ -47,7 +51,7 @@ A link like `…/index.html#dydx-3-4821` always opens the same problem in the sa
 
 ## Running it
 
-It is a static site with no build step. KaTeX and math.js are included in `vendor/`.
+It is a static site with no build step. KaTeX, math.js and MathLive are included in `vendor/`.
 
 - **GitHub Pages:** push to GitHub, then go to *Settings → Pages* and deploy from the `main` branch, root folder.
 - **Locally:** run `python3 -m http.server` in this folder and open <http://localhost:8000>.
@@ -62,6 +66,7 @@ It is a static site with no build step. KaTeX and math.js are included in `vendo
 | `js/region.js` | Geometry: region outline, strips, nearest boundary curve |
 | `js/plot.js` | SVG drawing |
 | `js/mathenv.js` | Parsing student input (math.js), e.g. turning `ln` into `log` and `arcsin` into `asin` |
+| `js/mathinput.js` | The optional Math keyboard: swaps the boxes for MathLive fields and converts their LaTeX to plain text |
 | `js/app.js` | Page logic |
 
 ## Adding a template

@@ -17,6 +17,7 @@ import { parseExpr, plainText } from './mathenv.js';
 import { regionPolygon } from './region.js';
 import { RegionPlot, COLORS } from './plot.js';
 import { checkSetup, ORDER_INFO, whyUnavailable, keptOriginalLimits } from './check.js';
+import { setMathInput, mathInputSaved, setLimit } from './mathinput.js';
 
 const $ = (id) => document.getElementById(id);
 const katex = globalThis.katex;
@@ -161,8 +162,8 @@ function makeBuilders() {
 function clearBuilder(o) {
   for (const k of KEYS) {
     const el = builders[o].inputs[k];
-    el.value = '';
     unreveal(el);
+    setLimit(el, '');
     el.classList.remove('ok', 'bad', 'error');
   }
   updatePreview(o);
@@ -411,7 +412,7 @@ function endPick() {
 function reveal(o, k) {
   const lim = state.problem.orders[o][k];
   const el = builders[o].inputs[k];
-  el.value = lim.text ?? plainText(lim.s);
+  setLimit(el, lim.text ?? plainText(lim.s), lim.tex);
   el.classList.remove('ok', 'bad', 'error');
   el.classList.add('revealed');
   el.readOnly = true;
@@ -555,6 +556,10 @@ function init() {
     n.innerHTML = tex(n.dataset.tex);
   });
   makeBuilders();
+  const kb = $('mathkb-toggle');
+  kb.checked = mathInputSaved();
+  if (kb.checked) setMathInput(true);
+  kb.addEventListener('change', () => setMathInput(kb.checked));
 
   document.querySelectorAll('.mode-card').forEach((b) =>
     b.addEventListener('click', () => load(newCode(b.dataset.mode)))
